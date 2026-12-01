@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PsyFit</title>
+<meta name="description" content="Daily calisthenics fat-loss plan: today's session, check-ins, weight trend and weekly review.">
+<meta name="theme-color" content="#101728">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="main" tabindex="-1"></main>
+
+<div class="timer" id="timer" role="status" hidden>
+  <span id="timer-text">Rest</span>
+  <button data-act="timerStop">Stop</button>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#today" data-go="today">Today</a>
+  <a href="#plan" data-go="plan">Plan</a>
+  <a href="#body" data-go="body">Body</a>
+  <a href="#review" data-go="review">Review</a>
+  <a href="#setup" data-go="setup">Setup</a>
+</nav>
+
+<script src="js/plan.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
