@@ -68,9 +68,10 @@
     'ua.chinneg': [CHIN, HANG, ['Top', 'Lower for 5 s']],
     'gu.pull': [mix(HANG, { props: [BAR, ['db', 50, 64]] }), mix(CHIN, { props: [BAR, ['db', 48, 48]] })],
     'ua.push': PUSH_UP, 'ua.diamond': PUSH_UP, 'ub.archer': PUSH_UP, 'ub.emom': PUSH_UP,
-    'ua.row': [
-      { hp: [49, 79], nk: [72, 72], h1: [76, 47], f1: [10.5, 90], props: [['rack', 78, 46]] },
-      { hp: [44, 68], nk: [66, 54], h1: [76, 47], f1: [10.5, 90], props: [['rack', 78, 46]] }
+    'ua.row': [ // body pivots on the heels; the bar meets the upper chest at the top
+      { hp: [44.5, 79], nk: [69.5, 72], h1: [55, 50], f1: [6, 90], props: [['rack', 55, 50]] },
+      { hp: [38.7, 67], nk: [60, 52], e1: [65, 65], h1: [55, 50], f1: [6, 90], props: [['rack', 55, 50]] },
+      ['Hang, arms straight', 'Chest to bar']
     ],
     'ua.pike': [
       { hp: [41, 54], nk: [64, 64], hd: [70, 71], h1: [62, 90], f1: [22, 90] },
