@@ -3,6 +3,8 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
+  var VERSION = '6 Dec 2026, build 4';
+  var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -290,6 +292,7 @@
       '</div><button class="btn" data-act="saveSetup">Save schedule</button><p class="fine">The week is built around the gym day: Upper A falls 5 days before it and the rest day follows it. Week 1 started ' + fmtDate(s.start, true) + '.</p></section>';
     h += '<section class="card"><h2>Backup</h2><p>Copy everything you have logged as text, or paste a backup to restore it.</p><button class="btn" data-act="copyBackup">Copy backup</button>' +
       '<label class="field" for="set-restore"><span class="lab">Restore from a backup</span><textarea id="set-restore" rows="3" placeholder="Paste backup text here"></textarea></label><button class="btn-ghost" data-act="restore">Restore</button><p class="fine" id="set-msg" role="status"></p></section>';
+    h += '<section class="card"><h2>App version</h2><p>' + VERSION + '</p>' + (hasSW ? '<button class="btn-ghost" data-act="update">Check for update</button><p class="fine" id="upd-msg" role="status">Updates load when you open the app while online.</p>' : '') + '</section>';
     h += '<section class="card"><h2>Watch data</h2><p>PsyFit cannot read Samsung Health or Health Connect from a web page. For now, read sleep, resting HR, Energy Score and steps off the Samsung Health app and type them into the check-in. The planned Android version will fill them in for you.</p></section>';
     return h;
   }
@@ -383,6 +386,12 @@
       try { S.importJSON(document.getElementById('set-restore').value); msg.textContent = 'Backup restored.'; }
       catch (e) { msg.textContent = 'That text is not a PsyFit backup. Copy the whole backup and try again.'; }
     }
+    else if (act === 'update') {
+      var um = document.getElementById('upd-msg'); if (um) um.textContent = 'Checking…';
+      var wipe = window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : Promise.resolve();
+      wipe.then(function () { return navigator.serviceWorker.getRegistration(); }).then(function (r) { return r ? r.update() : null; })
+        .catch(function () { /* offline */ }).then(function () { location.reload(); });
+    }
     else if (act === 'saveSetup') {
       var s = st().settings, gym = +document.getElementById('set-gym').value, wk = Math.max(1, Math.round(numOrNull(document.getElementById('set-week').value) || 1));
       s.gymDow = gym; s.stepsTarget = Math.max(1000, Math.round(numOrNull(document.getElementById('set-steps').value) || 9000));
@@ -452,7 +461,12 @@
   render();
   S.connect();
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) {
-    try { navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ }); } catch (e) { /* ignore */ }
+  if (hasSW) {
+    try {
+      var had = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.register('sw.js').then(function (r) { r.update().catch(function () {}); }).catch(function () { /* offline support is optional */ });
+      // when a new version takes over, reload once so the screen matches it
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !reloaded) { reloaded = true; location.reload(); } });
+    } catch (e) { /* ignore */ }
   }
 })();
