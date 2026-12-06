@@ -1,9 +1,9 @@
 /* PsyFit UI. Views: today, plan, body, review, setup. */
 (function () {
   'use strict';
-  var P = window.PsyPlan, S = window.PsyStore;
+  var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VIEWS = ['today', 'plan', 'body', 'review', 'setup'];
+  var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -97,6 +97,7 @@
       P.LADDERS[e.ladder].forEach(function (name, i) { h += '<option value="' + i + '"' + (i === variantIndex(e) ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(name) + '</option>'; });
       h += '</select></label>';
     }
+    if (G.has(e.id)) h += '<details class="how"><summary>Show the movement</summary>' + G.pair(e.id) + '</details>';
     if (e.note) h += '<p class="note">' + esc(e.note) + '</p>';
     if (hist.length) h += '<p class="last">Last time, ' + fmtDate(hist[0].date) + ': <b>' + esc(setsSummary(hist[0].sets, e)) + '</b></p>';
     if (prog === 'up') h += '<p class="flag flag-good">▲ Ready to move up a notch</p>';
@@ -171,6 +172,23 @@
     var names = { hpush: 'Horizontal push', vpush: 'Vertical push', vpull: 'Vertical pull', hpull: 'Horizontal pull', dip: 'Dip', squat: 'Split squat', pistol: 'Single-leg squat', hinge: 'Hinge', ham: 'Hamstrings', hang: 'Hanging core', hold: 'Core hold', side: 'Side core' };
     Object.keys(P.LADDERS).forEach(function (k) { h += '<h3 class="lad-h">' + names[k] + '</h3><ol class="plain">' + P.LADDERS[k].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; });
     h += '</details>';
+    return h;
+  }
+
+  // ---------- Guide ----------
+  function viewGuide() {
+    var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper'];
+    var h = '<header class="bib"><p class="eyebrow">Every exercise, two positions</p><h1>Guide</h1><p class="bib-sub">1 is where each rep starts, 2 is where it finishes. Figures show the base version of each movement.</p></header>';
+    h += '<nav class="jump" aria-label="Sessions">' + order.map(function (k) { return '<button data-act="jump" data-k="' + k + '">' + esc(P.SESSIONS[k].name) + '</button>'; }).join('') + '</nav>';
+    order.forEach(function (k) {
+      var s = P.SESSIONS[k];
+      h += '<section class="guide-sec" id="g-' + k + '"><h2 class="guide-h kind-' + s.kind + '"><span class="chip-glyph">' + s.glyph + '</span>' + esc(s.name) + '<small>' + esc(s.sub) + '</small></h2><div class="guide-grid">';
+      s.list.forEach(function (e) {
+        if (!G.has(e.id)) return;
+        h += '<article class="gcard">' + G.pair(e.id) + '<h3>' + esc(e.name) + '</h3><p class="target">' + esc(targetText(e)) + '</p>' + (e.note ? '<p class="note">' + esc(e.note) + '</p>' : '') + '</article>';
+      });
+      h += '</div></section>';
+    });
     return h;
   }
 
@@ -277,7 +295,7 @@
   }
 
   // ---------- render ----------
-  var RENDER = { today: viewToday, plan: viewPlan, body: viewBody, review: viewReview, setup: viewSetup };
+  var RENDER = { today: viewToday, plan: viewPlan, guide: viewGuide, body: viewBody, review: viewReview, setup: viewSetup };
   function render(keepScroll) {
     var y = window.scrollY;
     main.innerHTML = RENDER[view]();
@@ -347,6 +365,7 @@
       el.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.v === c[el.dataset.f])); });
       S.touchDay(sel); refreshReady();
     }
+    else if (act === 'jump') { var sec = document.getElementById('g-' + el.dataset.k); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     else if (act === 'rest') startRest(+el.dataset.s);
     else if (act === 'timerStop') { clearInterval(timer.id); timer.id = 0; bar.hidden = true; }
     else if (act === 'done') { var r = record(); r.done = !r.done; S.touchDay(sel); render(true); }
