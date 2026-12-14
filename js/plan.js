@@ -119,6 +119,16 @@
         ex('gu.arms', 'Triceps pushdown + curl superset', 2, 10, 15, { rir: '1', rest: 60, load: true })
       ]
     },
+    blueprint: {
+      name: 'Full-Body Blueprint', sub: 'Dumbbells, 2–3 times a week', kind: 'gym', glyph: 'F', mins: 45, extra: true, list: [
+        ex('fb.lunge', 'DB lateral lunge to overhead press', 3, 8, 8, { side: true, rir: '2', rest: 90, main: true, load: true, note: 'Dumbbells at the shoulders. Sit into one hip, push back to standing, then press overhead.' }),
+        ex('fb.rdl', 'Romanian deadlift', 3, 8, 10, { rir: '2', rest: 90, main: true, load: true }),
+        ex('fb.row', 'Side lunge gorilla row', 3, 8, 8, { side: true, rir: '2', rest: 75, load: true, note: 'Hold the side lunge with a flat back and row the dumbbell on the bent-leg side.' }),
+        ex('fb.press', 'Incline dumbbell press', 3, 8, 10, { rir: '2', rest: 90, load: true }),
+        ex('fb.pull', 'Dumbbell pullover', 3, 10, 12, { rir: '2', rest: 60, load: true, note: 'Slight bend in the elbows. Lower behind the head only as far as your shoulders allow.' }),
+        ex('fb.halo', 'Kneeling DB core halo', 3, 10, 10, { rir: '2', rest: 60, load: true, note: '10 circles each direction. Ribs down, hips still.' })
+      ]
+    },
     rest: {
       name: 'Rest', sub: 'Steps and light stretching', kind: 'rest', glyph: 'R', mins: 0, list: []
     }
@@ -157,12 +167,14 @@
   }
 
   // readiness: null | {level:'push'|'adjust'|'backoff'}
-  function buildSession(date, settings, readiness) {
+  function buildSession(date, settings, readiness, swap) {
     var info = dayInfo(date, settings);
-    var sid = info.sid, changes = [], swapped = false;
+    var sid = swap && SESSIONS[swap] ? swap : info.sid, changes = [], swapped = false;
+    if (sid !== info.sid) changes.push('You swapped ' + SESSIONS[info.sid].name + ' for ' + SESSIONS[sid].name + ' today.');
     if (readiness && readiness.level === 'backoff' && sid !== 'rest' && sid !== 'zone2') {
-      sid = 'zone2'; swapped = true;
-      changes.push('Back-off day: swapped ' + SESSIONS[info.sid].name + ' for zone 2 and mobility.');
+      swapped = true;
+      changes.push('Back-off day: zone 2 and mobility replace ' + SESSIONS[sid].name + '.');
+      sid = 'zone2';
     }
     var s = SESSIONS[sid], ph = info.phase;
     var strength = s.kind === 'upper' || s.kind === 'lower' || s.kind === 'gym';
@@ -284,7 +296,8 @@
     var ck = function (f) { return mean(vals(days, dates, function (x) { return x.checkin ? x.checkin[f] : null; })); };
     var planned = 0, done = 0;
     dates.forEach(function (d) {
-      if (dayInfo(d, settings).sid !== 'rest') { planned++; if (days[d] && days[d].session && days[d].session.done) done++; }
+      if (dayInfo(d, settings).sid !== 'rest') planned++;
+      if (days[d] && days[d].session && days[d].session.done) done++;
     });
     var w = vals(days, dates, function (x) { return x.weight; });
     return {

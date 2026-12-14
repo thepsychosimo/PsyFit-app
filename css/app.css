@@ -236,3 +236,6 @@ textarea { resize: vertical; }
 .gcard h3 { font: 800 21px/1.05 var(--display); text-transform: uppercase; letter-spacing: .015em; margin-top: 4px; }
 .tabs a { max-width: 96px; font-size: 16px; letter-spacing: .02em; }
 @media (min-width: 700px) { main:has(.guide-grid) { max-width: 1100px; } }
+
+.swap { display: flex; flex-direction: column; gap: 4px; }
+.swap select { background: var(--surface); }

@@ -3,7 +3,7 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VERSION = '6 Dec 2026, build 4';
+  var VERSION = '15 Dec 2026, build 5';
   var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
@@ -34,6 +34,16 @@
   }
 
   // ---------- Today ----------
+  function swapOf(d) { var x = S.day(d); return x && x.swap && P.SESSIONS[x.swap] ? x.swap : null; }
+  function sidOf(d) { return swapOf(d) || P.dayInfo(d, st().settings).sid; }
+  function swapPicker() {
+    var planned = P.dayInfo(sel, st().settings).sid, cur = swapOf(sel) || '';
+    var h = '<label class="swap" for="swap"><span class="lab">Session for this day</span><select id="swap" data-act="swap"><option value="">Planned: ' + esc(P.SESSIONS[planned].name) + '</option>';
+    ['blueprint', 'upperA', 'lowerA', 'upperB', 'lowerB', 'cond', 'zone2', 'gymLower', 'gymUpper', 'rest'].forEach(function (k) {
+      if (k !== planned) h += '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(P.SESSIONS[k].name) + '</option>';
+    });
+    return h + '</select></label>';
+  }
   function header(b) {
     var i = b.info, wk = i.week < 1 ? 'Starts ' + fmtDate(st().settings.start) : 'Week ' + i.week + ' · ' + i.phase.name;
     return '<header class="bib kind-' + b.kind + '">' +
@@ -45,7 +55,7 @@
   function strip() {
     var info = P.dayInfo(sel, st().settings), h = '<nav class="strip" aria-label="Days this week"><button class="arrow" data-act="week" data-n="-7" aria-label="Previous week">‹</button><div class="strip-days">';
     P.weekDates(info.weekStart).forEach(function (d) {
-      var di = P.dayInfo(d, st().settings), s = P.SESSIONS[di.sid], day = S.day(d), done = day && day.session && day.session.done;
+      var s = P.SESSIONS[sidOf(d)], day = S.day(d), done = day && day.session && day.session.done;
       h += '<button class="chip kind-' + s.kind + (d === sel ? ' is-sel' : '') + (d === P.today() ? ' is-today' : '') + '" data-act="day" data-d="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + esc(fmtDate(d, true) + ': ' + s.name + (done ? ', done' : '')) + '">' +
         '<span class="chip-dow">' + DOW[P.parse(d).getDay()] + '</span><span class="chip-glyph">' + s.glyph + '</span><span class="chip-done">' + (done ? '✓' : '') + '</span></button>';
     });
@@ -133,9 +143,9 @@
     return h + '</section>';
   }
   function viewToday() {
-    var r = P.readiness(st().days, sel), b = P.buildSession(sel, st().settings, r);
+    var r = P.readiness(st().days, sel), b = P.buildSession(sel, st().settings, r, swapOf(sel));
     lastLevel = r ? r.level : null;
-    return header(b) + strip() + checkinCard() + (b.info.sid === 'rest' ? '' : readyBanner(r)) + sessionCard(b);
+    return header(b) + strip() + swapPicker() + checkinCard() + (b.info.sid === 'rest' ? '' : readyBanner(r)) + sessionCard(b);
   }
 
   // ---------- Plan ----------
@@ -150,11 +160,12 @@
 
     h += '<section class="card"><h2>This week</h2><ul class="week">';
     P.weekDates(info.weekStart).forEach(function (d) {
-      var di = P.dayInfo(d, st().settings), s = P.SESSIONS[di.sid], day = S.day(d), done = day && day.session && day.session.done;
+      var s = P.SESSIONS[sidOf(d)], day = S.day(d), done = day && day.session && day.session.done;
       h += '<li><button data-act="open" data-d="' + d + '"><span class="chip-glyph kind-' + s.kind + '">' + s.glyph + '</span><span class="wk-day">' + fmtDate(d, true) + '</span><span class="wk-name">' + esc(s.name) + '<small>' + esc(s.sub) + '</small></span><span class="wk-done">' + (done ? '✓' : d === P.today() ? 'today' : '') + '</span></button></li>';
     });
     h += '</ul></section>';
 
+    h += '<section class="card"><h2>Extra plans</h2><p><b>Full-Body Blueprint.</b> Six dumbbell moves, 3 sets each, about 45 minutes. Meant to be run 2–3 times a week.</p><p class="fine">Use it in place of a strength day, not on top of one: on the Today screen, choose it under "Session for this day". It needs dumbbells and an incline bench, so it suits your gym day or a home day if you have dumbbells.</p><button class="btn-ghost" data-go="guide">See the movements</button></section>';
     var w7 = P.avg7(st().days, P.today()), kg = w7;
     if (kg == null) { Object.keys(st().days).sort().forEach(function (k) { if (st().days[k].weight != null) kg = st().days[k].weight; }); }
     h += '<section class="card"><h2>Daily targets</h2><dl class="targets">' +
@@ -179,7 +190,7 @@
 
   // ---------- Guide ----------
   function viewGuide() {
-    var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper'];
+    var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper', 'blueprint'];
     var h = '<header class="bib"><p class="eyebrow">Every exercise, two positions</p><h1>Guide</h1><p class="bib-sub">1 is where each rep starts, 2 is where it finishes. Figures show the base version of each movement.</p></header>';
     h += '<nav class="jump" aria-label="Sessions">' + order.map(function (k) { return '<button data-act="jump" data-k="' + k + '">' + esc(P.SESSIONS[k].name) + '</button>'; }).join('') + '</nav>';
     order.forEach(function (k) {
@@ -310,7 +321,7 @@
   function refreshReady() {
     var r = P.readiness(st().days, sel), level = r ? r.level : null, el = document.getElementById('ready');
     if (level !== lastLevel) { // the session itself changes, so redraw it
-      var b = P.buildSession(sel, st().settings, r), old = document.getElementById('session');
+      var b = P.buildSession(sel, st().settings, r, swapOf(sel)), old = document.getElementById('session');
       if (old) old.outerHTML = sessionCard(b);
       var bib = document.querySelector('.bib'); if (bib) bib.outerHTML = header(b);
       lastLevel = level;
@@ -331,7 +342,7 @@
   // ---------- session record helpers ----------
   function record() {
     var day = S.day(sel, true);
-    if (!day.session) { var b = P.buildSession(sel, st().settings, P.readiness(st().days, sel)); day.session = { sid: b.sid, done: false, sets: {}, variants: {}, note: '' }; }
+    if (!day.session) { var b = P.buildSession(sel, st().settings, P.readiness(st().days, sel), swapOf(sel)); day.session = { sid: b.sid, done: false, sets: {}, variants: {}, note: '' }; }
     return day.session;
   }
 
@@ -427,6 +438,11 @@
   document.addEventListener('input', onField);
   document.addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.dataset && t.dataset.act === 'swap') {
+      var dd = S.day(sel, true); dd.swap = t.value || null;
+      if (dd.session && !dd.session.done) dd.session.sid = sidOf(sel);
+      S.touchDay(sel); render(true); return;
+    }
     if (t.dataset && t.dataset.act === 'ladder') {
       var exId = t.closest('.ex').dataset.ex; st().variants[exId] = +t.value; S.touchSettings();
       var h3 = t.closest('.ex').querySelector('h3'); if (h3) h3.textContent = t.options[t.selectedIndex].text.replace(/^\d+\.\s/, '');

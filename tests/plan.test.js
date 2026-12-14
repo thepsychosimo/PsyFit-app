@@ -67,4 +67,10 @@ assert.strictEqual(P.review(days, S, '2026-12-28').items[0].title, 'Recompositio
 P.weekDates('2026-12-28').slice(0, 3).forEach(d => { days[d].checkin.energy = 2; });
 assert.ok(P.review(days, S, '2026-12-28').items.some(i => i.tone === 'crit'));
 assert.strictEqual(P.avg7(days, '2026-12-06'), 80);
+// swapping in the extra plan
+const bp = P.buildSession('2026-12-15', S, null, 'blueprint');
+assert.strictEqual(bp.sid, 'blueprint'); assert.strictEqual(bp.list.length, 6);
+assert.ok(bp.list.every(e => e.sets === 3));
+assert.strictEqual(P.buildSession('2026-12-15', S, { level: 'backoff' }, 'blueprint').sid, 'zone2');
+assert.strictEqual(P.buildSession('2026-12-15', S, null, 'nope').sid, 'lowerA');
 console.log('all plan tests passed');

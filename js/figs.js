@@ -20,6 +20,7 @@
       var t = q[0];
       if (t === 'box') back += '<rect class="fg-box" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="1.5"/>';
       else if (t === 'wall') back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="-8" y2="90"/>';
+      else if (t === 'seg') back += '<line class="fg-wall" x1="' + q[1] + '" y1="' + q[2] + '" x2="' + q[3] + '" y2="' + q[4] + '"/>';
       else if (t === 'post') back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="' + q[2] + '" y2="90"/>';
       else if (t === 'bar') front += '<line class="fg-thin" x1="' + q[1] + '" x2="' + q[1] + '" y1="-10" y2="' + (q[2] - 2.6) + '"/><circle class="fg-bar" cx="' + q[1] + '" cy="' + q[2] + '" r="2.6"/>';
       else if (t === 'rack') { back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="' + q[2] + '" y2="90"/>'; front += '<circle class="fg-bar" cx="' + q[1] + '" cy="' + q[2] + '" r="2.6"/>'; }
@@ -218,6 +219,34 @@
     'gu.lat': [
       mix(STAND, { front: true, h1: [43, 49], h2: [57, 49], eb: -1, props: [['db', 43, 51], ['db', 57, 51]] }),
       mix(STAND, { front: true, h1: [25, 26], h2: [75, 26], props: [['db', 25, 28], ['db', 75, 28]] })
+    ],
+    'fb.lunge': [
+      { front: true, hp: [38, 70], nk: [42, 45], e1: [35, 56], h1: [37, 44], e2: [50, 57], h2: [48, 45], f1: [28, 90], kb: 1, f2: [76, 88], props: [['db', 36, 42], ['db', 49, 43]] },
+      { front: true, hp: [50, 50], nk: [50, 24], h1: [44, -1], h2: [56, -1], eb: -1, f1: [44, 90], f2: [56, 90], props: [['db', 44, -3], ['db', 56, -3]] },
+      ['Side lunge', 'Stand and press']
+    ],
+    'fb.rdl': [
+      mix(STAND, { h1: [54, 50], props: [['db', 55, 52]] }),
+      { hp: [42, 52], nk: [66, 58], hd: [74, 58], h1: [63, 82], f1: [50, 90], props: [['db', 63, 84]] }
+    ],
+    'fb.row': [
+      { front: true, hp: [40, 66], nk: [56, 50], hd: [63, 45], h1: [50, 75], h2: [62, 75], f1: [28, 90], kb: 1, f2: [78, 88], props: [['db', 50, 77], ['db', 62, 77]] },
+      { front: true, hp: [40, 66], nk: [56, 50], hd: [63, 45], e1: [47, 42], h1: [50, 56], h2: [62, 75], f1: [28, 90], kb: 1, f2: [78, 88], props: [['db', 50, 58], ['db', 62, 77]] },
+      ['Hinge in the lunge', 'Row one side']
+    ],
+    'fb.press': [
+      { nk: [28, 50], hd: [21, 44], hp: [48, 68], h1: [30, 24], f1: [72, 90], props: [['seg', 16, 46, 50, 74], ['post', 24, 54], ['post', 48, 73], ['db', 30, 22]] },
+      { nk: [28, 50], hd: [21, 44], hp: [48, 68], e1: [38, 60], h1: [35, 46], f1: [72, 90], props: [['seg', 16, 46, 50, 74], ['post', 24, 54], ['post', 48, 73], ['db', 35, 44]] }
+    ],
+    'fb.pull': [
+      { nk: [30, 67], hd: [21, 67], hp: [56, 67], h1: [31, 41], f1: [76, 90], props: [['box', 14, 70, 50, 5], ['post', 22, 75], ['post', 56, 75], ['db', 31, 39]] },
+      { nk: [30, 67], hd: [21, 67], hp: [56, 67], h1: [7, 60], eb: -1, f1: [76, 90], props: [['box', 14, 70, 50, 5], ['post', 22, 75], ['post', 56, 75], ['db', 6, 59]] },
+      ['Over the chest', 'Behind the head']
+    ],
+    'fb.halo': [
+      { k1: [40, 89], f1: [18, 89], hp: [40, 69], nk: [40, 43], e1: [51, 46], h1: [53, 33], props: [['db', 54, 31]] },
+      { k1: [40, 89], f1: [18, 89], hp: [40, 69], nk: [40, 43], e1: [42, 29], h1: [31, 31], props: [['db', 29, 31]] },
+      ['In front', 'Behind the head']
     ],
     'gu.arms': [
       mix(STAND, { e1: [52, 37], h1: [62, 30], props: [['line', 64, -12, 62, 30]] }),
