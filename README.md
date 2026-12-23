@@ -15,7 +15,7 @@ A phone-first web app for a daily calisthenics fat-loss plan: four home strength
 ## Programs
 
 - **12-week plan** (default): pull-up bar at home plus one gym day.
-- **28-day bodyweight challenge**: an original no-equipment program with five short sessions a week and its own calendar. Switch in Setup.
+- **28-day bodyweight challenge**: an original bodyweight program (pull-up bar only) with five short sessions a week and its own calendar. Switch in Setup.
 - **Full-Body Blueprint**: a single dumbbell session you can swap into any day.
 
 ## Run it

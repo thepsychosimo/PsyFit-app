@@ -3,7 +3,7 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VERSION = '23 Dec 2026, build 6';
+  var VERSION = '23 Dec 2026, build 7';
   var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
@@ -156,7 +156,7 @@
     var info = P.dayInfo(P.today(), st().settings), h = '<header class="bib"><p class="eyebrow">12-week block</p><h1>The plan</h1><p class="bib-sub">Five strength sessions, one easy cardio day, one rest day, steps every day.</p></header>';
     if (info.c28) {
       var c0 = st().settings.c28Start;
-      h = '<header class="bib"><p class="eyebrow">28-day bodyweight challenge</p><h1>The plan</h1><p class="bib-sub">Five short sessions a week with no equipment, one easy cardio day, one rest day. Each week adds work.</p></header>';
+      h = '<header class="bib"><p class="eyebrow">28-day bodyweight challenge</p><h1>The plan</h1><p class="bib-sub">Five short sessions a week with a pull-up bar, one easy cardio day, one rest day. Each week adds work.</p></header>';
       h += '<section class="card"><h2>28 days</h2><div class="cal" role="list">';
       for (var n = 0; n < 28; n++) {
         var cd = P.addDays(c0, n), cs = P.SESSIONS[sidOf(cd)], cday = S.day(cd), cdone = cday && cday.session && cday.session.done;
@@ -179,7 +179,7 @@
     });
     h += '</ul></section>';
 
-    h += '<section class="card"><h2>Extra plans</h2><p><b>Full-Body Blueprint.</b> Six dumbbell moves, 3 sets each, about 45 minutes. Meant to be run 2–3 times a week.</p><p><b>28-day bodyweight challenge.</b> A separate no-equipment program with its own calendar. Turn it on in Setup.</p><p class="fine">Use it in place of a strength day, not on top of one: on the Today screen, choose it under "Session for this day". It needs dumbbells and an incline bench, so it suits your gym day or a home day if you have dumbbells.</p><button class="btn-ghost" data-go="guide">See the movements</button></section>';
+    h += '<section class="card"><h2>Extra plans</h2><p><b>Full-Body Blueprint.</b> Six dumbbell moves, 3 sets each, about 45 minutes. Meant to be run 2–3 times a week.</p><p><b>28-day bodyweight challenge.</b> A separate bodyweight program built around your pull-up bar, with its own calendar. Turn it on in Setup.</p><p class="fine">Use it in place of a strength day, not on top of one: on the Today screen, choose it under "Session for this day". It needs dumbbells and an incline bench, so it suits your gym day or a home day if you have dumbbells.</p><button class="btn-ghost" data-go="guide">See the movements</button></section>';
     var w7 = P.avg7(st().days, P.today()), kg = w7;
     if (kg == null) { Object.keys(st().days).sort().forEach(function (k) { if (st().days[k].weight != null) kg = st().days[k].weight; }); }
     h += '<section class="card"><h2>Daily targets</h2><dl class="targets">' +
@@ -311,7 +311,7 @@
     var s = st().settings, info = P.dayInfo(P.today(), s), syncText = { cloud: 'Saved to your Claude account and on this device.', connecting: 'Connecting to your Claude account…', local: 'Saved on this device only. Take a backup now and then.', error: 'Could not reach your Claude account. Saved on this device for now.' }[S.sync];
     var h = '<header class="bib"><p class="eyebrow">Schedule and data</p><h1>Setup</h1><p class="bib-sub">' + esc(syncText) + '</p></header>';
     var c28 = s.program === 'c28';
-    h += '<section class="card"><h2>Program</h2><label class="field" for="set-prog"><span class="lab">Follow</span><select id="set-prog"><option value="main"' + (c28 ? '' : ' selected') + '>12-week plan (pull-up bar + gym day)</option><option value="c28"' + (c28 ? ' selected' : '') + '>28-day bodyweight challenge (no equipment)</option></select></label>' +
+    h += '<section class="card"><h2>Program</h2><label class="field" for="set-prog"><span class="lab">Follow</span><select id="set-prog"><option value="main"' + (c28 ? '' : ' selected') + '>12-week plan (pull-up bar + gym day)</option><option value="c28"' + (c28 ? ' selected' : '') + '>28-day bodyweight challenge (pull-up bar)</option></select></label>' +
       inp('set-cday', 'Challenge day today', c28 ? Math.min(28, Math.max(1, info.dayNo)) : 1, '', 'inputmode="numeric"') +
       '<button class="btn" data-act="saveSetup">Save</button><p class="fine">Switching keeps everything you have logged. "Challenge day today" only applies to the 28-day challenge: leave it at 1 to start today.</p></section>';
     h += '<section class="card"><h2>Your schedule</h2><div class="grid2">' +

@@ -294,7 +294,7 @@
 
   // challenge moves that reuse an existing drawing
   var SAME = { 'cp.push': 'ua.push', 'cp.pike': 'ua.pike', 'cp.dip': 'ub.dip', 'cp.hollow': 'ua.hollow', 'cl.wall': 'lb.wall', 'cl.calf': 'la.calf',
-    'cc.jump': 'la.fin', 'cc.push': 'ua.push', 'cc.climb': 'co.int', 'cb.bird': 'co.bird', 'cb.side': 'la.side', 'cb.bug': 'co.bug', 'cf.push': 'ua.push', 'cf.max': 'ua.push' };
+    'cc.jump': 'la.fin', 'cc.push': 'ua.push', 'cc.chin': 'ua.pull', 'cb.pull': 'ua.pull', 'cb.row': 'ua.row', 'cb.hang': 'ub.hang', 'cb.side': 'la.side', 'cf.chin': 'ua.pull', 'cf.maxpull': 'ua.pull', 'cf.push': 'ua.push', 'cf.max': 'ua.push' };
   Object.keys(SAME).forEach(function (k) { F[k] = F[SAME[k]]; });
   F['cc.jump'] = [F['la.fin'][0], F['la.fin'][1], ['Squat', 'Jump']];
 

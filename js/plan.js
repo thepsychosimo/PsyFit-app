@@ -129,9 +129,9 @@
         ex('fb.halo', 'Kneeling DB core halo', 3, 10, 10, { rir: '2', rest: 60, load: true, note: '10 circles each direction. Ribs down, hips still.' })
       ]
     },
-    // ---- 28-day bodyweight challenge (original program, no equipment) ----
+    // ---- 28-day bodyweight challenge (original program, pull-up bar only) ----
     c28push: {
-      name: 'Push + Core', sub: 'No equipment', kind: 'upper', glyph: 'P', mins: 25, list: [
+      name: 'Push + Core', sub: 'Floor and a chair', kind: 'upper', glyph: 'P', mins: 25, list: [
         ex('cp.push', 'Push-up', 3, 8, 15, { rir: '2', rest: 60, main: true, ladder: 'hpush', step: 1 }),
         ex('cp.pike', 'Pike push-up', 3, 6, 10, { rir: '2', rest: 60, main: true, ladder: 'vpush', step: 0 }),
         ex('cp.dip', 'Chair dip', 3, 8, 12, { rir: '2', rest: 60, ladder: 'dip', step: 0 }),
@@ -140,7 +140,7 @@
       ]
     },
     c28legs: {
-      name: 'Legs + Glutes', sub: 'No equipment', kind: 'lower', glyph: 'L', mins: 25, list: [
+      name: 'Legs + Glutes', sub: 'Floor, wall and a step', kind: 'lower', glyph: 'L', mins: 25, list: [
         ex('cl.squat', 'Tempo squat', 3, 12, 20, { rir: '2', rest: 60, main: true, note: '3 seconds down, stand up fast.' }),
         ex('cl.lunge', 'Reverse lunge', 3, 8, 12, { side: true, rir: '2', rest: 60, main: true }),
         ex('cl.bridge', 'Single-leg glute bridge', 3, 10, 15, { side: true, rir: '1', rest: 45 }),
@@ -152,18 +152,18 @@
       name: 'Full-Body Circuit', sub: 'Rounds, 60 s rest between', kind: 'cardio', glyph: 'C', mins: 25, strength: true, list: [
         ex('cc.jump', 'Squat jump', 3, 10, 15, { main: true, note: 'Each set is one round: do one set of every move, rest 60 s, repeat. Step up onto your toes instead of jumping if your knees complain.' }),
         ex('cc.push', 'Push-up', 3, 8, 12, { main: true }),
-        ex('cc.climb', 'Mountain climber', 3, 10, 15, { side: true, main: true }),
+        ex('cc.chin', 'Chin-up', 3, 3, 6, { main: true, note: 'Stop 2 short of your max so the later rounds stay clean.' }),
         ex('cc.lunge', 'Reverse lunge', 3, 8, 10, { side: true, main: true }),
         ex('cc.plank', 'Forearm plank', 3, 30, 45, { unit: 'sec', main: true })
       ]
     },
     c28back: {
-      name: 'Back + Core', sub: 'No equipment', kind: 'upper', glyph: 'B', mins: 25, list: [
-        ex('cb.w', 'Prone W raise', 3, 10, 15, { rir: '2', rest: 45, main: true, note: 'Face down, lift the chest and pull the elbows back and down. Pause 1 s at the top. With a bar, do rows or pull-ups here instead.' }),
-        ex('cb.angel', 'Reverse snow angel', 3, 8, 12, { rir: '2', rest: 45, main: true, note: 'Face down, chest up, sweep straight arms from overhead to your hips and back.' }),
-        ex('cb.bird', 'Bird dog', 3, 8, 10, { side: true, rest: 30 }),
-        ex('cb.side', 'Side plank', 2, 30, 45, { unit: 'sec', side: true, rest: 30, ladder: 'side', step: 0 }),
-        ex('cb.bug', 'Dead bug', 3, 8, 12, { side: true, rest: 30 })
+      name: 'Back + Core', sub: 'Pull-up bar', kind: 'upper', glyph: 'B', mins: 30, list: [
+        ex('cb.pull', 'Pull-up', 3, 4, 8, { rir: '2', rest: 90, main: true, ladder: 'vpull', step: 1 }),
+        ex('cb.row', 'Inverted row', 3, 8, 12, { rir: '2', rest: 60, main: true, ladder: 'hpull', step: 1, note: 'Under a sturdy table or a low bar. No setup for it? Do band-assisted pull-ups for 8–12 instead.' }),
+        ex('cb.w', 'Prone W raise', 3, 10, 15, { rir: '2', rest: 45, note: 'Face down, lift the chest and pull the elbows back and down. Pause 1 s at the top.' }),
+        ex('cb.hang', 'Hanging knee raise', 3, 8, 15, { rir: '1–2', rest: 60, ladder: 'hang', step: 0 }),
+        ex('cb.side', 'Side plank', 2, 30, 45, { unit: 'sec', side: true, rest: 30, ladder: 'side', step: 0 })
       ]
     },
     c28full: {
@@ -171,8 +171,9 @@
         ex('cf.split', 'Split squat', 3, 8, 12, { side: true, rir: '2', rest: 60, main: true, ladder: 'squat', step: 0 }),
         ex('cf.push', 'Tempo push-up', 3, 6, 10, { rir: '2', rest: 75, main: true, note: '3 seconds down, 1 second pause at the bottom.' }),
         ex('cf.hinge', 'Single-leg RDL', 3, 8, 12, { side: true, rir: '2', rest: 45, note: 'Bodyweight. Reach long through the back heel.' }),
-        ex('cf.super', 'Superman hold', 3, 20, 30, { unit: 'sec', rest: 45 }),
-        ex('cf.max', 'Benchmark: max push-ups', 1, null, null, { unit: 'max', note: 'One all-out set with clean form. Compare it week to week.' })
+        ex('cf.chin', 'Chin-up', 3, 4, 8, { rir: '2', rest: 90, note: 'Top up with slow 5 s lowerings if you run out of full reps.' }),
+        ex('cf.max', 'Benchmark: max push-ups', 1, null, null, { unit: 'max', note: 'One all-out set with clean form. Compare it week to week.' }),
+        ex('cf.maxpull', 'Benchmark: max pull-ups', 1, null, null, { unit: 'max', note: 'Rest 3 minutes after the push-ups, then one all-out set from a dead hang.' })
       ]
     },
     rest: {

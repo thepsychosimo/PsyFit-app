@@ -85,6 +85,7 @@ assert.strictEqual(cs('2026-12-23')['cp.push'], 2);  // week 1
 assert.strictEqual(cs('2026-12-30')['cp.push'], 3);  // week 2
 assert.strictEqual(cs('2027-01-06')['cp.push'], 4);  // week 3
 assert.strictEqual(cs('2027-01-06')['cp.dip'], 3);
+assert.ok(P.SESSIONS.c28back.list.some(e => e.id === 'cb.pull'));
 assert.deepStrictEqual(Object.values(cs('2026-12-26')), [2, 2, 2, 2, 2]); // circuit rounds, week 1
 assert.deepStrictEqual(Object.values(cs('2027-01-09')), [4, 4, 4, 4, 4]); // week 3
 assert.strictEqual(P.review({}, C, '2026-12-23').now.planned, 6);
