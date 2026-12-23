@@ -62,6 +62,10 @@
   ];
   var BSS_BOX = ['box', 12, 66, 18, 24];
 
+  var PRONE = { f1: [8, 88], hp: [46, 86], nk: [72, 86], hd: [80, 84] };
+  var LUNGE = [mix(STAND, {}), { hp: [50, 64], nk: [51, 38], h1: [53, 63], f1: [66, 90], f2: [30, 90] }];
+  var AIR_SQUAT = [mix(STAND, {}), { hp: [40, 68], nk: [54, 45], h1: [78, 48], f1: [50, 90] }];
+
   // exId -> [startPose, finishPose, labels?]
   var F = {
     'ua.pull': [HANG, CHIN],
@@ -248,12 +252,51 @@
       { k1: [40, 89], f1: [18, 89], hp: [40, 69], nk: [40, 43], e1: [42, 29], h1: [31, 31], props: [['db', 29, 31]] },
       ['In front', 'Behind the head']
     ],
+    'cp.tap': [plank(64), mix(plank(64), { h2: [71.5, 90], e1: [60, 75], h1: [67, 66] }), ['Plank', 'Tap the far shoulder']],
+    'cl.squat': AIR_SQUAT, 'cl.lunge': LUNGE, 'cc.lunge': LUNGE,
+    'cl.bridge': [
+      { nk: [18, 86], hd: [10, 85.5], hp: [42, 85], h1: [40, 89], eb: -1, f1: [62, 89] },
+      { nk: [18, 86], hd: [10, 85.5], hp: [44, 70], h1: [40, 89], eb: -1, f1: [62, 89], f2: [80, 52] }
+    ],
+    'cc.plank': [
+      { f1: [10, 88], hp: [48, 86], nk: [74, 80], e1: [74, 89], h1: [86, 89] },
+      { f1: [10, 88], hp: [48.8, 78.3], nk: [74, 72], e1: [74, 89], h1: [86, 89] },
+      ['Set up', 'Hold']
+    ],
+    'cb.w': [
+      mix(PRONE, { h1: [96, 86], eb: -1 }),
+      { f1: [9, 84], kb: 1, hp: [46, 86], nk: [70, 78], hd: [77, 72], e1: [59, 73], h1: [70, 66] }
+    ],
+    'cb.angel': [
+      { f1: [8, 88], hp: [46, 86], nk: [70, 79], hd: [77, 73], h1: [94, 70] },
+      { f1: [8, 88], hp: [46, 86], nk: [70, 79], hd: [77, 73], h1: [47, 76] },
+      ['Arms overhead', 'Sweep to hips']
+    ],
+    'cf.split': [
+      { hp: [50, 52], nk: [51, 26], h1: [53, 51], f1: [66, 90], f2: [30, 90] },
+      LUNGE[1]
+    ],
+    'cf.hinge': [
+      mix(STAND, { f2: [44, 90] }),
+      { hp: [46, 52], nk: [70, 56], hd: [78, 57], h1: [70, 80], f1: [46, 90], f2: [8, 50] }
+    ],
+    'cf.super': [
+      mix(PRONE, { h1: [96, 86], eb: -1 }),
+      { f1: [9, 80], kb: 1, hp: [46, 86], nk: [70, 78], hd: [77, 72], h1: [94, 68] },
+      ['Set up', 'Hold']
+    ],
     'gu.arms': [
       mix(STAND, { e1: [52, 37], h1: [62, 30], props: [['line', 64, -12, 62, 30]] }),
       mix(STAND, { e1: [52, 37], h1: [58, 49], props: [['line', 64, -12, 58, 49]] }),
       ['Pushdown: up', 'Pushdown: down']
     ]
   };
+
+  // challenge moves that reuse an existing drawing
+  var SAME = { 'cp.push': 'ua.push', 'cp.pike': 'ua.pike', 'cp.dip': 'ub.dip', 'cp.hollow': 'ua.hollow', 'cl.wall': 'lb.wall', 'cl.calf': 'la.calf',
+    'cc.jump': 'la.fin', 'cc.push': 'ua.push', 'cc.climb': 'co.int', 'cb.bird': 'co.bird', 'cb.side': 'la.side', 'cb.bug': 'co.bug', 'cf.push': 'ua.push', 'cf.max': 'ua.push' };
+  Object.keys(SAME).forEach(function (k) { F[k] = F[SAME[k]]; });
+  F['cc.jump'] = [F['la.fin'][0], F['la.fin'][1], ['Squat', 'Jump']];
 
   var api = {
     has: function (id) { return !!F[id]; },

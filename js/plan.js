@@ -129,6 +129,52 @@
         ex('fb.halo', 'Kneeling DB core halo', 3, 10, 10, { rir: '2', rest: 60, load: true, note: '10 circles each direction. Ribs down, hips still.' })
       ]
     },
+    // ---- 28-day bodyweight challenge (original program, no equipment) ----
+    c28push: {
+      name: 'Push + Core', sub: 'No equipment', kind: 'upper', glyph: 'P', mins: 25, list: [
+        ex('cp.push', 'Push-up', 3, 8, 15, { rir: '2', rest: 60, main: true, ladder: 'hpush', step: 1 }),
+        ex('cp.pike', 'Pike push-up', 3, 6, 10, { rir: '2', rest: 60, main: true, ladder: 'vpush', step: 0 }),
+        ex('cp.dip', 'Chair dip', 3, 8, 12, { rir: '2', rest: 60, ladder: 'dip', step: 0 }),
+        ex('cp.tap', 'Plank shoulder tap', 3, 8, 10, { side: true, rest: 45, note: 'Feet wide, hips still. Slow beats fast.' }),
+        ex('cp.hollow', 'Hollow body hold', 3, 20, 40, { unit: 'sec', rest: 45, ladder: 'hold', step: 1 })
+      ]
+    },
+    c28legs: {
+      name: 'Legs + Glutes', sub: 'No equipment', kind: 'lower', glyph: 'L', mins: 25, list: [
+        ex('cl.squat', 'Tempo squat', 3, 12, 20, { rir: '2', rest: 60, main: true, note: '3 seconds down, stand up fast.' }),
+        ex('cl.lunge', 'Reverse lunge', 3, 8, 12, { side: true, rir: '2', rest: 60, main: true }),
+        ex('cl.bridge', 'Single-leg glute bridge', 3, 10, 15, { side: true, rir: '1', rest: 45 }),
+        ex('cl.wall', 'Wall sit', 2, 30, 60, { unit: 'sec', rest: 60 }),
+        ex('cl.calf', 'Single-leg calf raise', 3, 12, 20, { side: true, rir: '1', rest: 30, note: 'On a step, 3 s lowering.' })
+      ]
+    },
+    c28circuit: {
+      name: 'Full-Body Circuit', sub: 'Rounds, 60 s rest between', kind: 'cardio', glyph: 'C', mins: 25, strength: true, list: [
+        ex('cc.jump', 'Squat jump', 3, 10, 15, { main: true, note: 'Each set is one round: do one set of every move, rest 60 s, repeat. Step up onto your toes instead of jumping if your knees complain.' }),
+        ex('cc.push', 'Push-up', 3, 8, 12, { main: true }),
+        ex('cc.climb', 'Mountain climber', 3, 10, 15, { side: true, main: true }),
+        ex('cc.lunge', 'Reverse lunge', 3, 8, 10, { side: true, main: true }),
+        ex('cc.plank', 'Forearm plank', 3, 30, 45, { unit: 'sec', main: true })
+      ]
+    },
+    c28back: {
+      name: 'Back + Core', sub: 'No equipment', kind: 'upper', glyph: 'B', mins: 25, list: [
+        ex('cb.w', 'Prone W raise', 3, 10, 15, { rir: '2', rest: 45, main: true, note: 'Face down, lift the chest and pull the elbows back and down. Pause 1 s at the top. With a bar, do rows or pull-ups here instead.' }),
+        ex('cb.angel', 'Reverse snow angel', 3, 8, 12, { rir: '2', rest: 45, main: true, note: 'Face down, chest up, sweep straight arms from overhead to your hips and back.' }),
+        ex('cb.bird', 'Bird dog', 3, 8, 10, { side: true, rest: 30 }),
+        ex('cb.side', 'Side plank', 2, 30, 45, { unit: 'sec', side: true, rest: 30, ladder: 'side', step: 0 }),
+        ex('cb.bug', 'Dead bug', 3, 8, 12, { side: true, rest: 30 })
+      ]
+    },
+    c28full: {
+      name: 'Full-Body Strength', sub: 'Slow reps + weekly benchmark', kind: 'lower', glyph: 'S', mins: 30, list: [
+        ex('cf.split', 'Split squat', 3, 8, 12, { side: true, rir: '2', rest: 60, main: true, ladder: 'squat', step: 0 }),
+        ex('cf.push', 'Tempo push-up', 3, 6, 10, { rir: '2', rest: 75, main: true, note: '3 seconds down, 1 second pause at the bottom.' }),
+        ex('cf.hinge', 'Single-leg RDL', 3, 8, 12, { side: true, rir: '2', rest: 45, note: 'Bodyweight. Reach long through the back heel.' }),
+        ex('cf.super', 'Superman hold', 3, 20, 30, { unit: 'sec', rest: 45 }),
+        ex('cf.max', 'Benchmark: max push-ups', 1, null, null, { unit: 'max', note: 'One all-out set with clean form. Compare it week to week.' })
+      ]
+    },
     rest: {
       name: 'Rest', sub: 'Steps and light stretching', kind: 'rest', glyph: 'R', mins: 0, list: []
     }
@@ -147,6 +193,13 @@
     return { key: 'intensify', name: 'Intensify', rir: '0–2', deload: false, note: 'Go to 0 reps in reserve only on the last set of safe moves. Add backpack load to pull-ups once 4 × 8 is solid.' };
   }
 
+  var C28 = [null,
+    { key: 'base', name: 'Learn', rir: '3', deload: false, note: 'One set fewer. Learn each move and stop 3 reps short of failure.' },
+    { key: 'build', name: 'Build', rir: null, deload: false, note: 'Sessions as written. Add reps wherever it felt easy last week.' },
+    { key: 'volume', name: 'Push', rir: '1–2', deload: false, note: 'One extra set on the main moves. Take a harder variation where you hit the top of the range.' },
+    { key: 'intensify', name: 'Peak', rir: '0–2', deload: false, note: 'Same sets as week 3, closer to failure on the last set. Beat your week-1 benchmark.' }];
+  var C28_DAYS = ['c28push', 'c28legs', 'zone2', 'c28circuit', 'c28back', 'c28full', 'rest'];
+
   // Cycle day 0 is Upper A; the gym session is cycle day 5.
   function cycleStartFor(gymDow, onOrBefore) {
     var want = (gymDow - 5 + 7) % 7, d = parse(onOrBefore);
@@ -155,6 +208,11 @@
   }
 
   function dayInfo(date, settings) {
+    if (settings.program === 'c28') {
+      var cn = diffDays(settings.c28Start || settings.start, date), ci = ((cn % 7) + 7) % 7, cw = Math.floor(cn / 7) + 1;
+      var bw = Math.min(4, Math.max(1, cw));
+      return { date: date, idx: ci, week: cw, type: 'A', blockWeek: bw, phase: C28[bw], sid: C28_DAYS[ci], weekStart: addDays(date, -ci), c28: true, dayNo: cn + 1 };
+    }
     var n = diffDays(settings.start, date);
     var idx = ((n % 7) + 7) % 7;
     var week = Math.floor(n / 7) + 1;
@@ -177,7 +235,7 @@
       sid = 'zone2';
     }
     var s = SESSIONS[sid], ph = info.phase;
-    var strength = s.kind === 'upper' || s.kind === 'lower' || s.kind === 'gym';
+    var strength = s.strength || s.kind === 'upper' || s.kind === 'lower' || s.kind === 'gym';
     var adjust = readiness && readiness.level === 'adjust' && strength;
     var list = [];
     s.list.forEach(function (e) {
@@ -362,7 +420,7 @@
 
   var api = {
     ymd: ymd, parse: parse, addDays: addDays, diffDays: diffDays, today: today,
-    LADDERS: LADDERS, SESSIONS: SESSIONS, WARMUP: WARMUP, COOLDOWN: COOLDOWN,
+    LADDERS: LADDERS, SESSIONS: SESSIONS, C28: C28, C28_DAYS: C28_DAYS, WARMUP: WARMUP, COOLDOWN: COOLDOWN,
     phase: phase, cycleStartFor: cycleStartFor, dayInfo: dayInfo, buildSession: buildSession,
     readiness: readiness, rhrBaseline: rhrBaseline, history: history, progression: progression, total: total,
     weekDates: weekDates, avg7: avg7, weekStats: weekStats, review: review, findExercise: findExercise, mean: mean, num: num

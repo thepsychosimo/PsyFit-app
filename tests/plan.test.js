@@ -73,4 +73,21 @@ assert.strictEqual(bp.sid, 'blueprint'); assert.strictEqual(bp.list.length, 6);
 assert.ok(bp.list.every(e => e.sets === 3));
 assert.strictEqual(P.buildSession('2026-12-15', S, { level: 'backoff' }, 'blueprint').sid, 'zone2');
 assert.strictEqual(P.buildSession('2026-12-15', S, null, 'nope').sid, 'lowerA');
+// 28-day challenge
+const C = Object.assign({}, S, { program: 'c28', c28Start: '2026-12-23' });
+assert.deepStrictEqual(P.weekDates('2026-12-23').map(d => P.dayInfo(d, C).sid), P.C28_DAYS);
+assert.strictEqual(P.dayInfo('2026-12-23', C).dayNo, 1);
+assert.strictEqual(P.dayInfo('2027-01-19', C).dayNo, 28);
+assert.strictEqual(P.dayInfo('2027-01-19', C).blockWeek, 4);
+assert.strictEqual(P.dayInfo('2027-01-25', C).blockWeek, 4); // past day 28: week 4 repeats
+const cs = d => Object.fromEntries(P.buildSession(d, C, null).list.map(e => [e.id, e.sets]));
+assert.strictEqual(cs('2026-12-23')['cp.push'], 2);  // week 1
+assert.strictEqual(cs('2026-12-30')['cp.push'], 3);  // week 2
+assert.strictEqual(cs('2027-01-06')['cp.push'], 4);  // week 3
+assert.strictEqual(cs('2027-01-06')['cp.dip'], 3);
+assert.deepStrictEqual(Object.values(cs('2026-12-26')), [2, 2, 2, 2, 2]); // circuit rounds, week 1
+assert.deepStrictEqual(Object.values(cs('2027-01-09')), [4, 4, 4, 4, 4]); // week 3
+assert.strictEqual(P.review({}, C, '2026-12-23').now.planned, 6);
+const Fg = require('../js/figs.js');
+P.C28_DAYS.concat(['blueprint']).forEach(k => P.SESSIONS[k].list.forEach(e => assert.ok(Fg.has(e.id), 'figure for ' + e.id)));
 console.log('all plan tests passed');

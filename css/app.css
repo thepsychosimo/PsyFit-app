@@ -239,3 +239,9 @@ textarea { resize: vertical; }
 
 .swap { display: flex; flex-direction: column; gap: 4px; }
 .swap select { background: var(--surface); }
+
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-d { display: flex; flex-direction: column; align-items: center; padding: 6px 0 4px; border-radius: 8px; background: var(--soft); border: 0; font-variant-numeric: tabular-nums; }
+.cal-d span { font: 800 17px/1 var(--display); } .cal-d small { font-size: 11px; color: var(--muted); }
+.cal-d.is-done { background: var(--good-bg); } .cal-d.is-done small { color: var(--good); font-weight: 600; }
+.cal-d.is-now { outline: 2px solid var(--accent); outline-offset: 1px; }

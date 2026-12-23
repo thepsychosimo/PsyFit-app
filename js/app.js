@@ -3,7 +3,7 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VERSION = '15 Dec 2026, build 5';
+  var VERSION = '23 Dec 2026, build 6';
   var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
@@ -15,11 +15,12 @@
   function fmtDate(s, long) { var d = P.parse(s); return (long ? DOW[d.getDay()] + ' ' : '') + d.getDate() + ' ' + MON[d.getMonth()]; }
   function n1(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1); }
   function numOrNull(v) { v = String(v).replace(',', '.').trim(); if (v === '') return null; var n = parseFloat(v); return isFinite(n) ? n : null; }
-  function unitWord(e) { return e.unit === 'sec' ? 's' : e.unit === 'min' ? 'min' : e.unit === 'total' ? 'total reps' : 'reps'; }
+  function unitWord(e) { return e.unit === 'sec' ? 's' : e.unit === 'min' ? 'min' : e.unit === 'total' ? 'total reps' : e.unit === 'max' ? 'max reps' : 'reps'; }
 
   // ---------- targets ----------
   function targetText(e) {
     if (e.unit === 'total') return '8 min · log total reps';
+    if (e.unit === 'max') return '1 × max reps · log it';
     if (e.unit === 'min') return (e.lo === e.hi ? e.lo : e.lo + '–' + e.hi) + ' min';
     var range = e.lo == null ? 'max − 2' : (e.lo === e.hi ? e.lo : e.lo + '–' + e.hi) + (e.unit === 'sec' ? ' s' : '');
     var t = e.sets + ' × ' + range + (e.side ? ' per side' : '');
@@ -39,15 +40,17 @@
   function swapPicker() {
     var planned = P.dayInfo(sel, st().settings).sid, cur = swapOf(sel) || '';
     var h = '<label class="swap" for="swap"><span class="lab">Session for this day</span><select id="swap" data-act="swap"><option value="">Planned: ' + esc(P.SESSIONS[planned].name) + '</option>';
-    ['blueprint', 'upperA', 'lowerA', 'upperB', 'lowerB', 'cond', 'zone2', 'gymLower', 'gymUpper', 'rest'].forEach(function (k) {
+    ['blueprint', 'upperA', 'lowerA', 'upperB', 'lowerB', 'cond', 'zone2', 'gymLower', 'gymUpper', 'c28push', 'c28legs', 'c28circuit', 'c28back', 'c28full', 'rest'].forEach(function (k) {
       if (k !== planned) h += '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(P.SESSIONS[k].name) + '</option>';
     });
     return h + '</select></label>';
   }
   function header(b) {
     var i = b.info, wk = i.week < 1 ? 'Starts ' + fmtDate(st().settings.start) : 'Week ' + i.week + ' · ' + i.phase.name;
+    var tail = ' · Gym ' + (i.type === 'A' ? 'lower' : 'upper') + ' week';
+    if (i.c28) { wk = i.dayNo < 1 ? 'Challenge starts ' + fmtDate(st().settings.c28Start) : i.dayNo > 28 ? 'Challenge complete · repeating week 4' : 'Day ' + i.dayNo + ' of 28 · Week ' + i.blockWeek + ': ' + i.phase.name; tail = ''; }
     return '<header class="bib kind-' + b.kind + '">' +
-      '<p class="eyebrow">' + esc(wk) + ' · Gym ' + (i.type === 'A' ? 'lower' : 'upper') + ' week</p>' +
+      '<p class="eyebrow">' + esc(wk) + tail + '</p>' +
       '<h1>' + esc(b.name) + '</h1>' +
       '<p class="bib-sub">' + esc(fmtDate(sel, true)) + (sel === P.today() ? ' · today' : '') + ' · ' + esc(b.sub) + (b.mins ? ' · about ' + b.mins + ' min' : '') + '</p>' +
       '</header>';
@@ -151,12 +154,23 @@
   // ---------- Plan ----------
   function viewPlan() {
     var info = P.dayInfo(P.today(), st().settings), h = '<header class="bib"><p class="eyebrow">12-week block</p><h1>The plan</h1><p class="bib-sub">Five strength sessions, one easy cardio day, one rest day, steps every day.</p></header>';
+    if (info.c28) {
+      var c0 = st().settings.c28Start;
+      h = '<header class="bib"><p class="eyebrow">28-day bodyweight challenge</p><h1>The plan</h1><p class="bib-sub">Five short sessions a week with no equipment, one easy cardio day, one rest day. Each week adds work.</p></header>';
+      h += '<section class="card"><h2>28 days</h2><div class="cal" role="list">';
+      for (var n = 0; n < 28; n++) {
+        var cd = P.addDays(c0, n), cs = P.SESSIONS[sidOf(cd)], cday = S.day(cd), cdone = cday && cday.session && cday.session.done;
+        h += '<button role="listitem" class="cal-d' + (cd === P.today() ? ' is-now' : '') + (cdone ? ' is-done' : '') + '" data-act="open" data-d="' + cd + '" aria-label="Day ' + (n + 1) + ': ' + esc(cs.name) + (cdone ? ', done' : '') + '"><span>' + (n + 1) + '</span><small>' + (cdone ? '✓' : cs.glyph) + '</small></button>';
+      }
+      h += '</div><p><b>Week ' + info.blockWeek + ': ' + esc(info.phase.name) + '.</b> ' + esc(info.phase.note) + '</p><p class="fine">P push, L legs, Z easy cardio, C circuit, B back, S strength, R rest. Week 1 learn, 2 build, 3 push, 4 peak. Switch programs in Setup.</p></section>';
+    } else {
     h += '<section class="card"><h2>Where you are</h2><ol class="block" aria-label="12-week block">';
     for (var w = 1; w <= 12; w++) {
       var ph = P.phase(w);
       h += '<li class="blk blk-' + ph.key + (w === info.blockWeek && info.week >= 1 ? ' is-now' : '') + '"><span>' + w + '</span><small>' + (ph.deload ? 'D' : ph.name.charAt(0)) + '</small></li>';
     }
     h += '</ol><p><b>Week ' + Math.max(1, info.week) + ': ' + esc(info.phase.name) + '.</b> ' + esc(info.phase.note) + '</p><p class="fine">B = baseline or build, V = volume, I = intensify, D = deload (weeks 4, 8 and 12).</p></section>';
+    }
 
     h += '<section class="card"><h2>This week</h2><ul class="week">';
     P.weekDates(info.weekStart).forEach(function (d) {
@@ -165,7 +179,7 @@
     });
     h += '</ul></section>';
 
-    h += '<section class="card"><h2>Extra plans</h2><p><b>Full-Body Blueprint.</b> Six dumbbell moves, 3 sets each, about 45 minutes. Meant to be run 2–3 times a week.</p><p class="fine">Use it in place of a strength day, not on top of one: on the Today screen, choose it under "Session for this day". It needs dumbbells and an incline bench, so it suits your gym day or a home day if you have dumbbells.</p><button class="btn-ghost" data-go="guide">See the movements</button></section>';
+    h += '<section class="card"><h2>Extra plans</h2><p><b>Full-Body Blueprint.</b> Six dumbbell moves, 3 sets each, about 45 minutes. Meant to be run 2–3 times a week.</p><p><b>28-day bodyweight challenge.</b> A separate no-equipment program with its own calendar. Turn it on in Setup.</p><p class="fine">Use it in place of a strength day, not on top of one: on the Today screen, choose it under "Session for this day". It needs dumbbells and an incline bench, so it suits your gym day or a home day if you have dumbbells.</p><button class="btn-ghost" data-go="guide">See the movements</button></section>';
     var w7 = P.avg7(st().days, P.today()), kg = w7;
     if (kg == null) { Object.keys(st().days).sort().forEach(function (k) { if (st().days[k].weight != null) kg = st().days[k].weight; }); }
     h += '<section class="card"><h2>Daily targets</h2><dl class="targets">' +
@@ -190,7 +204,8 @@
 
   // ---------- Guide ----------
   function viewGuide() {
-    var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper', 'blueprint'];
+    var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper', 'blueprint'], ch = ['c28push', 'c28legs', 'c28circuit', 'c28back', 'c28full'];
+    order = st().settings.program === 'c28' ? ch.concat(order) : order.concat(ch);
     var h = '<header class="bib"><p class="eyebrow">Every exercise, two positions</p><h1>Guide</h1><p class="bib-sub">1 is where each rep starts, 2 is where it finishes. Figures show the base version of each movement.</p></header>';
     h += '<nav class="jump" aria-label="Sessions">' + order.map(function (k) { return '<button data-act="jump" data-k="' + k + '">' + esc(P.SESSIONS[k].name) + '</button>'; }).join('') + '</nav>';
     order.forEach(function (k) {
@@ -295,6 +310,10 @@
   function viewSetup() {
     var s = st().settings, info = P.dayInfo(P.today(), s), syncText = { cloud: 'Saved to your Claude account and on this device.', connecting: 'Connecting to your Claude account…', local: 'Saved on this device only. Take a backup now and then.', error: 'Could not reach your Claude account. Saved on this device for now.' }[S.sync];
     var h = '<header class="bib"><p class="eyebrow">Schedule and data</p><h1>Setup</h1><p class="bib-sub">' + esc(syncText) + '</p></header>';
+    var c28 = s.program === 'c28';
+    h += '<section class="card"><h2>Program</h2><label class="field" for="set-prog"><span class="lab">Follow</span><select id="set-prog"><option value="main"' + (c28 ? '' : ' selected') + '>12-week plan (pull-up bar + gym day)</option><option value="c28"' + (c28 ? ' selected' : '') + '>28-day bodyweight challenge (no equipment)</option></select></label>' +
+      inp('set-cday', 'Challenge day today', c28 ? Math.min(28, Math.max(1, info.dayNo)) : 1, '', 'inputmode="numeric"') +
+      '<button class="btn" data-act="saveSetup">Save</button><p class="fine">Switching keeps everything you have logged. "Challenge day today" only applies to the 28-day challenge: leave it at 1 to start today.</p></section>';
     h += '<section class="card"><h2>Your schedule</h2><div class="grid2">' +
       '<label class="field" for="set-gym"><span class="lab">Gym day</span><select id="set-gym">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) { return '<option value="' + d + '"' + (d === s.gymDow ? ' selected' : '') + '>' + DOW[d] + '</option>'; }).join('') + '</select></label>' +
       '<label class="field" for="set-type"><span class="lab">This week at the gym</span><select id="set-type"><option value="lower"' + (info.type === 'A' ? ' selected' : '') + '>Lower body</option><option value="upper"' + (info.type === 'B' ? ' selected' : '') + '>Upper body</option></select></label>' +
@@ -409,6 +428,8 @@
       s.start = P.addDays(P.cycleStartFor(gym, P.today()), -(wk - 1) * 7); s.firstGym = 'lower';
       var want = document.getElementById('set-type').value === 'lower' ? 'A' : 'B';
       if (P.dayInfo(P.today(), s).type !== want) s.firstGym = 'upper';
+      s.program = document.getElementById('set-prog').value === 'c28' ? 'c28' : 'main';
+      if (s.program === 'c28') s.c28Start = P.addDays(P.today(), -(Math.min(28, Math.max(1, Math.round(numOrNull(document.getElementById('set-cday').value) || 1))) - 1));
       S.touchSettings(); reviewWeek = null; go('today');
     }
   });

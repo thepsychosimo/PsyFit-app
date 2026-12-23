@@ -12,6 +12,12 @@ A phone-first web app for a daily calisthenics fat-loss plan: four home strength
 - **Review**: weekly numbers and the plan's adjustment rules applied to your log, plus a summary to copy into a chat with Claude.
 - **Setup**: gym day, which gym week you are in, program week, step target, backup and restore.
 
+## Programs
+
+- **12-week plan** (default): pull-up bar at home plus one gym day.
+- **28-day bodyweight challenge**: an original no-equipment program with five short sessions a week and its own calendar. Switch in Setup.
+- **Full-Body Blueprint**: a single dumbbell session you can swap into any day.
+
 ## Run it
 
 No build step. Serve the folder and open it:
