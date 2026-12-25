@@ -3,8 +3,9 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VERSION = '23 Dec 2026, build 7';
+  var VERSION = '26 Dec 2026, build 8';
   var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];
   var view = 'today', sel = P.today(), reviewWeek = null, ciOpen = null, lastLevel = undefined;
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -112,7 +113,7 @@
       P.LADDERS[e.ladder].forEach(function (name, i) { h += '<option value="' + i + '"' + (i === variantIndex(e) ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(name) + '</option>'; });
       h += '</select></label>';
     }
-    if (G.has(e.id)) h += '<details class="how"><summary>Show the movement</summary>' + G.pair(e.id) + '</details>';
+    if (G.has(e.id)) h += '<details class="how"><summary>Show the movement</summary>' + G.card(e.id, REDUCED) + '</details>';
     if (e.note) h += '<p class="note">' + esc(e.note) + '</p>';
     if (hist.length) h += '<p class="last">Last time, ' + fmtDate(hist[0].date) + ': <b>' + esc(setsSummary(hist[0].sets, e)) + '</b></p>';
     if (prog === 'up') h += '<p class="flag flag-good">▲ Ready to move up a notch</p>';
@@ -206,14 +207,14 @@
   function viewGuide() {
     var order = ['upperA', 'lowerA', 'upperB', 'cond', 'lowerB', 'zone2', 'gymLower', 'gymUpper', 'blueprint'], ch = ['c28push', 'c28legs', 'c28circuit', 'c28back', 'c28full'];
     order = st().settings.program === 'c28' ? ch.concat(order) : order.concat(ch);
-    var h = '<header class="bib"><p class="eyebrow">Every exercise, two positions</p><h1>Guide</h1><p class="bib-sub">1 is where each rep starts, 2 is where it finishes. Figures show the base version of each movement.</p></header>';
+    var h = '<header class="bib"><p class="eyebrow">Every exercise, movement and muscles</p><h1>Guide</h1><p class="bib-sub">Left: the movement, start to finish. Right: the muscles it works, primary in red and secondary in blue.</p></header>';
     h += '<nav class="jump" aria-label="Sessions">' + order.map(function (k) { return '<button data-act="jump" data-k="' + k + '">' + esc(P.SESSIONS[k].name) + '</button>'; }).join('') + '</nav>';
     order.forEach(function (k) {
       var s = P.SESSIONS[k];
       h += '<section class="guide-sec" id="g-' + k + '"><h2 class="guide-h kind-' + s.kind + '"><span class="chip-glyph">' + s.glyph + '</span>' + esc(s.name) + '<small>' + esc(s.sub) + '</small></h2><div class="guide-grid">';
       s.list.forEach(function (e) {
         if (!G.has(e.id)) return;
-        h += '<article class="gcard">' + G.pair(e.id) + '<h3>' + esc(e.name) + '</h3><p class="target">' + esc(targetText(e)) + '</p>' + (e.note ? '<p class="note">' + esc(e.note) + '</p>' : '') + '</article>';
+        h += '<article class="gcard">' + G.card(e.id, REDUCED) + '<h3>' + esc(e.name) + '</h3><p class="target">' + esc(targetText(e)) + '</p>' + (e.note ? '<p class="note">' + esc(e.note) + '</p>' : '') + '</article>';
       });
       h += '</div></section>';
     });
@@ -335,6 +336,17 @@
     document.querySelectorAll('.tabs a').forEach(function (a) { var on = a.getAttribute('href') === '#' + view; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.scrollTo(0, keepScroll ? y : 0);
     if (view === 'today') prefillNative();
+    watchAnims();
+  }
+  // run a figure's animation only while it is on screen
+  var animObs = null;
+  function watchAnims() {
+    if (!('IntersectionObserver' in window)) return;
+    if (animObs) animObs.disconnect();
+    animObs = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { try { if (x.isIntersecting) x.target.unpauseAnimations(); else x.target.pauseAnimations(); } catch (e) { /* not supported */ } });
+    }, { rootMargin: '80px' });
+    document.querySelectorAll('svg.fig-anim').forEach(function (s) { try { s.pauseAnimations(); } catch (e) { /* ignore */ } animObs.observe(s); });
   }
   function go(v) { if (VIEWS.indexOf(v) < 0) v = 'today'; view = v; if (location.hash !== '#' + v) { try { history.replaceState(null, '', '#' + v); } catch (e) { location.hash = v; } } render(); }
   function refreshReady() {

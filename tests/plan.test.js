@@ -91,4 +91,5 @@ assert.deepStrictEqual(Object.values(cs('2027-01-09')), [4, 4, 4, 4, 4]); // wee
 assert.strictEqual(P.review({}, C, '2026-12-23').now.planned, 6);
 const Fg = require('../js/figs.js');
 P.C28_DAYS.concat(['blueprint']).forEach(k => P.SESSIONS[k].list.forEach(e => assert.ok(Fg.has(e.id), 'figure for ' + e.id)));
+Object.keys(P.SESSIONS).forEach(k => P.SESSIONS[k].list.forEach(e => { assert.ok(Fg.has(e.id), 'figure for ' + e.id); assert.ok(Fg.muscles(e.id), 'muscles for ' + e.id); assert.ok(Fg.card(e.id).indexOf('NaN') < 0, 'clean svg for ' + e.id); }));
 console.log('all plan tests passed');

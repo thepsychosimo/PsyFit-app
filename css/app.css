@@ -245,3 +245,24 @@ textarea { resize: vertical; }
 .cal-d span { font: 800 17px/1 var(--display); } .cal-d small { font-size: 11px; color: var(--muted); }
 .cal-d.is-done { background: var(--good-bg); } .cal-d.is-done small { color: var(--good); font-weight: 600; }
 .cal-d.is-now { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* animated figure + muscle map */
+:root { --pri: #D8412B; --sec: #3D78D6; --flesh: #9AA3B6; --flesh-2: #C3C9D6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pri: #F0624C; --sec: #6FA0F0; --flesh: #7C869C; --flesh-2: #4A5368; } }
+:root[data-theme="dark"] { --pri: #F0624C; --sec: #6FA0F0; --flesh: #7C869C; --flesh-2: #4A5368; }
+.gx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+.gx figure { margin: 0; background: var(--bg); border-radius: 10px; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; }
+.gx figcaption { font-size: 12px; color: var(--muted); text-align: center; }
+.sg { fill: none; stroke: var(--flesh); stroke-linecap: round; }
+.sg-thigh { stroke-width: 7.4; } .sg-shin { stroke-width: 5.6; } .sg-uarm { stroke-width: 5.6; } .sg-farm { stroke-width: 4.4; } .sg-torso { stroke-width: 10; }
+.sg.is-pri { stroke: var(--pri); } .sg.is-sec { stroke: var(--sec); }
+.sg-far { opacity: .5; }
+.gx .fg-head { fill: var(--flesh); stroke: none; }
+.mm { display: block; width: 100%; height: auto; max-width: 190px; }
+.mm-b { stroke: var(--flesh-2); stroke-linecap: round; } .mm-bf { fill: var(--flesh-2); }
+.mm-m { fill: var(--flesh); opacity: .55; } .mm-m.is-pri { fill: var(--pri); opacity: 1; } .mm-m.is-sec { fill: var(--sec); opacity: 1; }
+.mm-t { fill: var(--muted); font-size: 8px; font-family: "Instrument Sans", system-ui, sans-serif; }
+.mm-leg { list-style: none; padding: 0 2px; margin: 2px 0 0; font-size: 12px; color: var(--muted); align-self: stretch; display: flex; flex-direction: column; gap: 2px; }
+.mm-leg b { color: var(--ink); font-weight: 600; }
+.mm-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-pri { background: var(--pri); } .dot-sec { background: var(--sec); }

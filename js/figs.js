@@ -11,34 +11,97 @@
     var h = Math.sqrt(len * len - d * d / 4), ux = dx / d, uy = dy / d;
     return [a[0] + dx / 2 - uy * h * sign, a[1] + dy / 2 + ux * h * sign];
   }
-  function path(pts) { return 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L'); }
-  function limb(cls, a, mid, b) { return '<path class="' + cls + '" d="' + path([a, mid, b]) + '"/>'; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function seg(a, b) { return 'M' + r1(a[0]) + ' ' + r1(a[1]) + 'L' + r1(b[0]) + ' ' + r1(b[1]); }
 
-  function draw(p) {
-    var back = '', front = '', far = '', near = '';
-    (p.props || []).forEach(function (q) {
-      var t = q[0];
-      if (t === 'box') back += '<rect class="fg-box" x="' + q[1] + '" y="' + q[2] + '" width="' + q[3] + '" height="' + q[4] + '" rx="1.5"/>';
-      else if (t === 'wall') back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="-8" y2="90"/>';
-      else if (t === 'seg') back += '<line class="fg-wall" x1="' + q[1] + '" y1="' + q[2] + '" x2="' + q[3] + '" y2="' + q[4] + '"/>';
-      else if (t === 'post') back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="' + q[2] + '" y2="90"/>';
-      else if (t === 'bar') front += '<line class="fg-thin" x1="' + q[1] + '" x2="' + q[1] + '" y1="-10" y2="' + (q[2] - 2.6) + '"/><circle class="fg-bar" cx="' + q[1] + '" cy="' + q[2] + '" r="2.6"/>';
-      else if (t === 'rack') { back += '<line class="fg-wall" x1="' + q[1] + '" x2="' + q[1] + '" y1="' + q[2] + '" y2="90"/>'; front += '<circle class="fg-bar" cx="' + q[1] + '" cy="' + q[2] + '" r="2.6"/>'; }
-      else if (t === 'bb') front += '<circle class="fg-plate" cx="' + q[1] + '" cy="' + q[2] + '" r="5.2"/><circle class="fg-bar" cx="' + q[1] + '" cy="' + q[2] + '" r="1.6"/>';
-      else if (t === 'db') front += '<rect class="fg-bar" x="' + (q[1] - 4.5) + '" y="' + (q[2] - 2) + '" width="9" height="4" rx="1.2"/>';
-      else if (t === 'line') front += '<line class="fg-thin" x1="' + q[1] + '" y1="' + q[2] + '" x2="' + q[3] + '" y2="' + q[4] + '"/>';
-      else if (t === 'ft') near += '<line class="fg-body" x1="' + q[1] + '" y1="' + q[2] + '" x2="' + q[3] + '" y2="' + q[4] + '"/>';
-    });
+  // Solve a pose into joint positions. A missing far limb hides behind the near one.
+  function solve(p) {
     var hp = p.hp, nk = p.nk, tx = nk[0] - hp[0], ty = nk[1] - hp[1], tl = Math.sqrt(tx * tx + ty * ty) || 1;
-    var hd = p.hd || [nk[0] + tx / tl * 8, nk[1] + ty / tl * 8];
-    var farCls = p.front ? 'fg-body' : 'fg-far';
-    if (p.f2) far += limb(farCls, hp, p.k2 || joint(hp, p.f2, LEG, p.kb2 == null ? -1 : p.kb2), p.f2);
-    if (p.h2) far += limb(farCls, nk, p.e2 || joint(nk, p.h2, ARM, p.eb2 == null ? 1 : p.eb2), p.h2);
-    near += '<path class="fg-body" d="' + path([hp, nk]) + '"/>';
-    if (p.f1) near += limb('fg-body', hp, p.k1 || joint(hp, p.f1, LEG, p.kb == null ? -1 : p.kb), p.f1);
-    if (p.h1) near += limb('fg-body', nk, p.e1 || joint(nk, p.h1, ARM, p.eb == null ? 1 : p.eb), p.h1);
-    near += '<circle class="fg-head" cx="' + hd[0].toFixed(1) + '" cy="' + hd[1].toFixed(1) + '" r="5"/>';
-    return '<svg class="fig" viewBox="0 -12 100 106" aria-hidden="true"><line class="fg-floor" x1="2" x2="98" y1="90.6" y2="90.6"/>' + back + far + near + front + '</svg>';
+    var j = { hp: hp, nk: nk, hd: p.hd || [nk[0] + tx / tl * 8, nk[1] + ty / tl * 8] };
+    j.f1 = p.f1; j.k1 = p.k1 || joint(hp, p.f1, LEG, p.kb == null ? -1 : p.kb);
+    j.h1 = p.h1; j.e1 = p.e1 || joint(nk, p.h1, ARM, p.eb == null ? 1 : p.eb);
+    if (p.f2) { j.f2 = p.f2; j.k2 = p.k2 || joint(hp, p.f2, LEG, p.kb2 == null ? -1 : p.kb2); } else { j.f2 = j.f1; j.k2 = j.k1; }
+    if (p.h2) { j.h2 = p.h2; j.e2 = p.e2 || joint(nk, p.h2, ARM, p.eb2 == null ? 1 : p.eb2); } else { j.h2 = j.h1; j.e2 = j.e1; }
+    return j;
+  }
+  // Rotate and stretch a bone from one pose to the other, so limbs keep their length mid-move.
+  function swing(o, a0, a1, b0, b1, t) {
+    var ax = a1[0] - a0[0], ay = a1[1] - a0[1], bx = b1[0] - b0[0], by = b1[1] - b0[1];
+    var la = Math.sqrt(ax * ax + ay * ay), lb = Math.sqrt(bx * bx + by * by);
+    var aa = la > 0.01 ? Math.atan2(ay, ax) : Math.atan2(by, bx), ab = lb > 0.01 ? Math.atan2(by, bx) : aa;
+    var d = ab - aa; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    var ang = aa + d * t, len = la + (lb - la) * t;
+    return [o[0] + Math.cos(ang) * len, o[1] + Math.sin(ang) * len];
+  }
+  function between(A, B, t) {
+    var j = { hp: [A.hp[0] + (B.hp[0] - A.hp[0]) * t, A.hp[1] + (B.hp[1] - A.hp[1]) * t] };
+    j.nk = swing(j.hp, A.hp, A.nk, B.hp, B.nk, t);
+    j.hd = swing(j.nk, A.nk, A.hd, B.nk, B.hd, t);
+    ['1', '2'].forEach(function (n) {
+      j['e' + n] = swing(j.nk, A.nk, A['e' + n], B.nk, B['e' + n], t);
+      j['h' + n] = swing(j['e' + n], A['e' + n], A['h' + n], B['e' + n], B['h' + n], t);
+      j['k' + n] = swing(j.hp, A.hp, A['k' + n], B.hp, B['k' + n], t);
+      j['f' + n] = swing(j['k' + n], A['k' + n], A['f' + n], B['k' + n], B['f' + n], t);
+    });
+    return j;
+  }
+
+  // One frame as a flat list of [tag, class, attrs]; the list has the same shape at every t.
+  function frame(pa, pb, A, B, t, tone) {
+    var j = between(A, B, t), back = [], front = [], out = [];
+    (pa.props || []).forEach(function (q, i) {
+      var o = pb.props && pb.props[i] && pb.props[i][0] === q[0] ? pb.props[i] : q, k = q[0];
+      var v = q.map(function (x, n) { return n === 0 ? x : x + (o[n] - x) * t; });
+      if (k === 'box') back.push(['rect', 'fg-box', { x: v[1], y: v[2], width: v[3], height: v[4], rx: 1.5 }]);
+      else if (k === 'wall') back.push(['line', 'fg-wall', { x1: v[1], x2: v[1], y1: -8, y2: 90 }]);
+      else if (k === 'post') back.push(['line', 'fg-wall', { x1: v[1], x2: v[1], y1: v[2], y2: 90 }]);
+      else if (k === 'seg') back.push(['line', 'fg-wall', { x1: v[1], y1: v[2], x2: v[3], y2: v[4] }]);
+      else if (k === 'rack') { back.push(['line', 'fg-wall', { x1: v[1], x2: v[1], y1: v[2], y2: 90 }]); front.push(['circle', 'fg-bar', { cx: v[1], cy: v[2], r: 2.6 }]); }
+      else if (k === 'bar') { front.push(['line', 'fg-thin', { x1: v[1], x2: v[1], y1: -10, y2: v[2] - 2.6 }]); front.push(['circle', 'fg-bar', { cx: v[1], cy: v[2], r: 2.6 }]); }
+      else if (k === 'bb') { front.push(['circle', 'fg-plate', { cx: v[1], cy: v[2], r: 5.2 }]); front.push(['circle', 'fg-bar', { cx: v[1], cy: v[2], r: 1.6 }]); }
+      else if (k === 'db') front.push(['rect', 'fg-bar', { x: v[1] - 4.5, y: v[2] - 2, width: 9, height: 4, rx: 1.2 }]);
+      else if (k === 'line') front.push(['line', 'fg-thin', { x1: v[1], y1: v[2], x2: v[3], y2: v[4] }]);
+      else if (k === 'ft') front.push(['line', 'sg sg-shin' + tone.shin, { x1: v[1], y1: v[2], x2: v[3], y2: v[4] }]);
+    });
+    var far = pa.front ? '' : ' sg-far';
+    out = out.concat(back);
+    out.push(['path', 'sg sg-thigh' + tone.thigh + far, { d: seg(j.hp, j.k2) }], ['path', 'sg sg-shin' + tone.shin + far, { d: seg(j.k2, j.f2) }]);
+    out.push(['path', 'sg sg-uarm' + tone.uarm + far, { d: seg(j.nk, j.e2) }], ['path', 'sg sg-farm' + tone.farm + far, { d: seg(j.e2, j.h2) }]);
+    out.push(['path', 'sg sg-torso' + tone.torso, { d: seg(j.hp, j.nk) }]);
+    out.push(['path', 'sg sg-thigh' + tone.thigh, { d: seg(j.hp, j.k1) }], ['path', 'sg sg-shin' + tone.shin, { d: seg(j.k1, j.f1) }]);
+    out.push(['path', 'sg sg-uarm' + tone.uarm, { d: seg(j.nk, j.e1) }], ['path', 'sg sg-farm' + tone.farm, { d: seg(j.e1, j.h1) }]);
+    out.push(['circle', 'fg-head', { cx: j.hd[0], cy: j.hd[1], r: 5.2 }]);
+    return out.concat(front);
+  }
+  function fmt(v) { return typeof v === 'number' ? r1(v) : v; }
+  var OPEN = '<svg class="fig" viewBox="0 -12 100 106" aria-hidden="true"><line class="fg-floor" x1="2" x2="98" y1="90.6" y2="90.6"/>';
+
+  function still(pa, pb, t, tone) {
+    return OPEN + frame(pa, pb, solve(pa), solve(pb), t, tone).map(function (e) {
+      return '<' + e[0] + ' class="' + e[1] + '"' + Object.keys(e[2]).map(function (k) { return ' ' + k + '="' + fmt(e[2][k]) + '"'; }).join('') + '/>';
+    }).join('') + '</svg>';
+  }
+  // Looping start -> finish -> start, with a short hold at each end.
+  var STEPS = 10, TIMES = (function () {
+    var a = [0], i;
+    for (i = 0; i <= STEPS; i++) a.push(0.1 + 0.36 * i / STEPS);
+    for (i = 0; i <= STEPS; i++) a.push(0.58 + 0.36 * i / STEPS);
+    a.push(1);
+    return a.map(function (x) { return Math.round(x * 1000) / 1000; }).join(';');
+  })();
+  function moving(pa, pb, tone) {
+    var A = solve(pa), B = solve(pb), fr = [], i;
+    for (i = 0; i <= STEPS; i++) { var x = i / STEPS; fr.push(frame(pa, pb, A, B, x * x * (3 - 2 * x), tone)); }
+    var order = [0]; for (i = 0; i <= STEPS; i++) order.push(i); for (i = STEPS; i >= 0; i--) order.push(i); order.push(0);
+    return OPEN.replace('class="fig"', 'class="fig fig-anim"') + fr[0].map(function (e, n) {
+      var h = '<' + e[0] + ' class="' + e[1] + '"', kids = '';
+      Object.keys(e[2]).forEach(function (k) {
+        var vals = order.map(function (f) { return fmt(fr[f][n][2][k]); });
+        h += ' ' + k + '="' + vals[0] + '"';
+        if (vals.some(function (v) { return v !== vals[0]; })) kids += '<animate attributeName="' + k + '" dur="3.2s" repeatCount="indefinite" keyTimes="' + TIMES + '" values="' + vals.join(';') + '"/>';
+      });
+      return kids ? h + '>' + kids + '</' + e[0] + '>' : h + '/>';
+    }).join('') + '</svg>';
   }
 
   // ---------- pose helpers ----------
@@ -298,13 +361,104 @@
   Object.keys(SAME).forEach(function (k) { F[k] = F[SAME[k]]; });
   F['cc.jump'] = [F['la.fin'][0], F['la.fin'][1], ['Squat', 'Jump']];
 
+  // ---------- muscles ----------
+  var NAMES = { chest: 'Chest', delts: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', abs: 'Abs', obliques: 'Obliques', quads: 'Quadriceps', hams: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', lats: 'Lats', traps: 'Upper back', lowback: 'Lower back' };
+  // id list -> 'primary | secondary'
+  var MG = [
+    ['ua.pull cb.pull gu.pull cf.maxpull', 'lats | biceps traps forearms'],
+    ['ub.chin ua.chinneg cc.chin cf.chin', 'lats biceps | traps forearms'],
+    ['ua.push ub.archer ub.emom cp.push cc.push cf.push cf.max', 'chest | triceps delts abs'],
+    ['ua.diamond', 'chest triceps | delts abs'],
+    ['ua.row cb.row gu.row', 'lats traps | biceps forearms'],
+    ['ua.pike cp.pike', 'delts | triceps chest'],
+    ['ua.hollow cp.hollow co.rock co.bug gl.core', 'abs | obliques'],
+    ['la.bss cf.split cl.lunge cc.lunge gl.lunge lb.step la.pistol', 'quads glutes | hams calves'],
+    ['la.rdl cf.hinge gl.rdl fb.rdl', 'hams glutes | lowback'],
+    ['la.curl lb.nordic gl.curl', 'hams | glutes calves'],
+    ['la.calf gl.calf cl.calf', 'calves |'],
+    ['la.side cb.side co.cop', 'obliques | abs delts'],
+    ['la.fin cc.jump', 'quads glutes | calves hams'],
+    ['ub.dip cp.dip gu.dip', 'triceps chest | delts'],
+    ['ub.face', 'traps delts | biceps'],
+    ['ub.hang cb.hang', 'abs | obliques forearms'],
+    ['co.int', 'abs | delts quads'],
+    ['co.bird', 'lowback glutes | abs delts'],
+    ['lb.thrust cl.bridge', 'glutes | hams'],
+    ['lb.cossack', 'quads glutes | hams'],
+    ['lb.wall cl.wall', 'quads | glutes'],
+    ['gl.ext', 'quads |'],
+    ['lb.fin', 'quads calves | glutes abs'],
+    ['z2.walk', 'calves quads | glutes hams'],
+    ['z2.mob', '| glutes hams lowback'],
+    ['gl.squat cl.squat', 'quads glutes | hams lowback'],
+    ['gu.press fb.press', 'chest | delts triceps'],
+    ['gu.ohp', 'delts | triceps traps'],
+    ['gu.lat', 'delts | traps'],
+    ['gu.arms', 'triceps biceps | forearms'],
+    ['fb.lunge', 'quads glutes delts | triceps hams'],
+    ['fb.row', 'lats traps | biceps glutes quads'],
+    ['fb.pull', 'lats chest | triceps'],
+    ['fb.halo', 'abs delts | obliques traps'],
+    ['cp.tap cc.plank', 'abs | delts obliques'],
+    ['cb.w cf.super', 'traps lowback | delts glutes']
+  ], M = {};
+  MG.forEach(function (row) {
+    var parts = row[1].split('|'), w = function (x) { return x.trim() ? x.trim().split(/\s+/) : []; };
+    row[0].split(' ').forEach(function (id) { M[id] = { pri: w(parts[0]), sec: w(parts[1] || '') }; });
+  });
+  var PART = { quads: 'thigh', hams: 'thigh', glutes: 'thigh', calves: 'shin', chest: 'torso', abs: 'torso', obliques: 'torso', lats: 'torso', traps: 'torso', lowback: 'torso', delts: 'uarm', biceps: 'uarm', triceps: 'uarm', forearms: 'farm' };
+  function tones(id) {
+    var m = M[id] || { pri: [], sec: [] }, t = { thigh: '', shin: '', torso: '', uarm: '', farm: '' };
+    m.sec.forEach(function (k) { t[PART[k]] = ' is-sec'; });
+    m.pri.forEach(function (k) { t[PART[k]] = ' is-pri'; });
+    return t;
+  }
+
+  // Front and back body map. Shapes are schematic, drawn for this app.
+  var FRONT = { delts: [[12, 25, 4.6, 4.6]], chest: [[23.2, 30.5, 6.4, 5]], biceps: [[9.6, 37, 3.3, 7]], forearms: [[7.2, 57.5, 2.9, 8]], obliques: [[20.6, 48, 2.7, 9]], quads: [[24, 84, 5.2, 13]], calves: [[23.4, 110, 3, 9]] };
+  var BACK = { delts: [[12, 25, 4.6, 4.6]], lats: [[21, 43, 5.4, 10]], triceps: [[9.6, 37, 3.3, 7]], forearms: [[7.2, 57.5, 2.9, 8]], glutes: [[24.6, 68, 5.6, 6]], hams: [[24, 86, 5, 11]], calves: [[23.4, 109, 3.7, 9.5]] };
+  function body(ox) {
+    var L = function (x1, y1, x2, y2, w) { return '<line class="mm-b" stroke-width="' + w + '" x1="' + (ox + x1) + '" y1="' + y1 + '" x2="' + (ox + x2) + '" y2="' + y2 + '"/>'; };
+    var h = '<circle class="mm-bf" cx="' + (ox + 30) + '" cy="9" r="7"/><rect class="mm-bf" x="' + (ox + 27) + '" y="14" width="6" height="7"/>';
+    h += '<path class="mm-bf" d="M' + (ox + 13) + ' 21h34l-6 36 2 13h-26l2 -13z"/>';
+    [1, -1].forEach(function (sx) {
+      var X = function (x) { return sx === 1 ? x : 60 - x; };
+      h += L(X(11.5), 25, X(9), 47, 8.4) + L(X(9), 47, X(6.5), 67, 6.6) + '<circle class="mm-bf" cx="' + (ox + X(6)) + '" cy="72" r="3.2"/>';
+      h += L(X(24), 71, X(23.6), 98, 11.6) + L(X(23.6), 98, X(23.4), 123, 8) + '<ellipse class="mm-bf" cx="' + (ox + X(23)) + '" cy="128.5" rx="4.6" ry="2.6"/>';
+    });
+    return h;
+  }
+  function muscleMap(id) {
+    var m = M[id] || { pri: [], sec: [] };
+    var cls = function (k) { return 'mm-m' + (m.pri.indexOf(k) >= 0 ? ' is-pri' : m.sec.indexOf(k) >= 0 ? ' is-sec' : ''); };
+    var pairs = function (set, ox) {
+      return Object.keys(set).map(function (k) {
+        return set[k].map(function (e) {
+          return '<ellipse class="' + cls(k) + '" cx="' + (ox + e[0]) + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/><ellipse class="' + cls(k) + '" cx="' + (ox + 60 - e[0]) + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '"/>';
+        }).join('');
+      }).join('');
+    };
+    var s = '<svg class="mm" viewBox="0 0 134 140" role="img" aria-label="Target muscles, front and back">' + body(2) + body(72);
+    s += pairs(FRONT, 2) + '<rect class="' + cls('abs') + '" x="27" y="37" width="10" height="22" rx="3.5"/>';
+    s += pairs(BACK, 72) + '<path class="' + cls('traps') + '" d="M102 15l11 8.5 -11 17 -11 -17z"/><rect class="' + cls('lowback') + '" x="98" y="49" width="8" height="12" rx="3"/>';
+    s += '<text class="mm-t" x="32" y="139" text-anchor="middle">Front</text><text class="mm-t" x="102" y="139" text-anchor="middle">Back</text></svg>';
+    var names = function (a) { return a.map(function (k) { return NAMES[k]; }).join(', '); };
+    var leg = '';
+    if (m.pri.length) leg += '<li><i class="dot-pri"></i><b>Primary</b> ' + names(m.pri) + '</li>';
+    if (m.sec.length) leg += '<li><i class="dot-sec"></i><b>' + (m.pri.length ? 'Secondary' : 'Stretched') + '</b> ' + names(m.sec) + '</li>';
+    return '<figure class="mmf">' + s + '<ul class="mm-leg">' + leg + '</ul></figure>';
+  }
+
   var api = {
     has: function (id) { return !!F[id]; },
-    pair: function (id) {
+    // animation on the left, target muscles on the right
+    card: function (id, reduced) {
       var f = F[id]; if (!f) return '';
-      var lab = f[2] || ['Start', 'Finish'];
-      return '<div class="figs"><figure>' + draw(f[0]) + '<figcaption><b>1</b> ' + lab[0] + '</figcaption></figure><figure>' + draw(f[1]) + '<figcaption><b>2</b> ' + lab[1] + '</figcaption></figure></div>';
+      var lab = f[2] || ['Start', 'Finish'], t = tones(id);
+      var left = reduced ? still(f[0], f[1], 0, t) : moving(f[0], f[1], t);
+      return '<div class="gx"><figure class="anim">' + left + '<figcaption>' + lab[0] + ' ⇄ ' + lab[1] + '</figcaption></figure>' + muscleMap(id) + '</div>';
     },
+    muscles: function (id) { return M[id] || null; },
     ids: function () { return Object.keys(F); }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

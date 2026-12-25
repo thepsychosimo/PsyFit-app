@@ -7,7 +7,7 @@ A phone-first web app for a daily calisthenics fat-loss plan: four home strength
 - **Today**: the session for the day with sets, reps, reps in reserve and rest times already adjusted for the block week, the gym week (lower or upper) and your morning readiness. Log reps and load per set, pick the exercise variation from its progression ladder, run a rest timer, mark the session done.
 - **Check-in**: weight, sleep, resting HR, steps, energy, mood, soreness, hunger, pain and a note. Sleep, resting HR and energy drive a push / adjust / back off call.
 - **Plan**: the 12-week block, this week's days, daily targets, the readiness rules and the ladders.
-- **Guide**: two-position figures (start and finish) for every exercise, grouped by session. The same figures open inside each exercise on the Today screen.
+- **Guide**: for every exercise, a looping animation of the movement (start to finish) beside a front-and-back muscle map with primary muscles in red and secondary in blue. The same pair opens inside each exercise on the Today screen. Figures and maps are original schematic drawings.
 - **Body**: weigh-ins and waist, the 7-day average, change against last week and a 12-week chart.
 - **Review**: weekly numbers and the plan's adjustment rules applied to your log, plus a summary to copy into a chat with Claude.
 - **Setup**: gym day, which gym week you are in, program week, step target, backup and restore.
@@ -41,7 +41,7 @@ node tests/plan.test.js
 | File | Purpose |
 |---|---|
 | `js/plan.js` | The program as data and the pure rules: schedule, set adjustments, readiness, progression, weekly review. No DOM. |
-| `js/figs.js` | Stick-figure poses for each exercise and the SVG renderer. |
+| `js/figs.js` | Poses, animation, target muscles and the muscle map for each exercise. |
 | `js/store.js` | State, local save, optional cloud sync, backup and restore. |
 | `js/app.js` | The five views and their events. |
 | `css/app.css` | Styles, light and dark. |
