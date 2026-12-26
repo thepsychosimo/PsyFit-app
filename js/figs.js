@@ -33,17 +33,52 @@
     var ang = aa + d * t, len = la + (lb - la) * t;
     return [o[0] + Math.cos(ang) * len, o[1] + Math.sin(ang) * len];
   }
+  function same(a, b) { return Math.abs(a[0] - b[0]) < 1.5 && Math.abs(a[1] - b[1]) < 1.5; }
+  function dist(a, b) { var x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); }
+  // Two-bone joint between a root and a pinned end, on the side nearest the hint.
+  function bend(r, e, l1, l2, hint) {
+    var dx = e[0] - r[0], dy = e[1] - r[1], d = Math.sqrt(dx * dx + dy * dy) || 0.001;
+    if (d >= l1 + l2 || d <= Math.abs(l1 - l2)) return [r[0] + dx * l1 / (l1 + l2), r[1] + dy * l1 / (l1 + l2)];
+    var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), ux = dx / d, uy = dy / d;
+    var p = [r[0] + ux * a - uy * h, r[1] + uy * a + ux * h], q = [r[0] + ux * a + uy * h, r[1] + uy * a - ux * h];
+    return dist(p, hint) <= dist(q, hint) ? p : q;
+  }
+  // A limb between two poses. A hand or foot that is in the same place in both poses
+  // (on a bar, the floor, a chair) stays pinned there; otherwise the bones swing.
+  function limbAt(R, A, B, rk, jk, ek, t) {
+    var J = swing(R, A[rk], A[jk], B[rk], B[jk], t), E;
+    var jFixed = same(A[jk], B[jk]), eFixed = same(A[ek], B[ek]);
+    if (eFixed) {
+      E = A[ek];
+      if (jFixed) J = A[jk];
+      else J = bend(R, E, dist(A[rk], A[jk]) + (dist(B[rk], B[jk]) - dist(A[rk], A[jk])) * t, dist(A[jk], A[ek]) + (dist(B[jk], B[ek]) - dist(A[jk], A[ek])) * t, J);
+    } else {
+      if (jFixed) J = A[jk];
+      E = swing(J, A[jk], A[ek], B[jk], B[ek], t);
+    }
+    return [J, E];
+  }
   function between(A, B, t) {
     var j = { hp: [A.hp[0] + (B.hp[0] - A.hp[0]) * t, A.hp[1] + (B.hp[1] - A.hp[1]) * t] };
     j.nk = swing(j.hp, A.hp, A.nk, B.hp, B.nk, t);
     j.hd = swing(j.nk, A.nk, A.hd, B.nk, B.hd, t);
     ['1', '2'].forEach(function (n) {
-      j['e' + n] = swing(j.nk, A.nk, A['e' + n], B.nk, B['e' + n], t);
-      j['h' + n] = swing(j['e' + n], A['e' + n], A['h' + n], B['e' + n], B['h' + n], t);
-      j['k' + n] = swing(j.hp, A.hp, A['k' + n], B.hp, B['k' + n], t);
-      j['f' + n] = swing(j['k' + n], A['k' + n], A['f' + n], B['k' + n], B['f' + n], t);
+      var arm = limbAt(j.nk, A, B, 'nk', 'e' + n, 'h' + n, t), leg = limbAt(j.hp, A, B, 'hp', 'k' + n, 'f' + n, t);
+      j['e' + n] = arm[0]; j['h' + n] = arm[1]; j['k' + n] = leg[0]; j['f' + n] = leg[1];
     });
     return j;
+  }
+  // Anything held (a weight, the end of a band or cable) travels with the hand or foot holding it.
+  var GRIP = { db: [1], bb: [1], line: [1, 3], ft: [1, 3] }, HOLDERS = ['h1', 'h2', 'f1', 'f2'];
+  function carried(q, o, v, A, B, j, t) {
+    (GRIP[q[0]] || []).forEach(function (n) {
+      var pa = [q[n], q[n + 1]], pb = [o[n], o[n + 1]], best = null;
+      HOLDERS.forEach(function (k) { var d = Math.max(dist(pa, A[k]), dist(pb, B[k])); if (d <= 6 && (!best || d < best.d)) best = { k: k, d: d }; });
+      if (!best) return;
+      var k = best.k;
+      v[n] = j[k][0] + (pa[0] - A[k][0]) + ((pb[0] - B[k][0]) - (pa[0] - A[k][0])) * t;
+      v[n + 1] = j[k][1] + (pa[1] - A[k][1]) + ((pb[1] - B[k][1]) - (pa[1] - A[k][1])) * t;
+    });
   }
 
   // One frame as a flat list of [tag, class, attrs]; the list has the same shape at every t.
@@ -52,6 +87,7 @@
     (pa.props || []).forEach(function (q, i) {
       var o = pb.props && pb.props[i] && pb.props[i][0] === q[0] ? pb.props[i] : q, k = q[0];
       var v = q.map(function (x, n) { return n === 0 ? x : x + (o[n] - x) * t; });
+      carried(q, o, v, A, B, j, t);
       if (k === 'box') back.push(['rect', 'fg-box', { x: v[1], y: v[2], width: v[3], height: v[4], rx: 1.5 }]);
       else if (k === 'wall') back.push(['line', 'fg-wall', { x1: v[1], x2: v[1], y1: -8, y2: 90 }]);
       else if (k === 'post') back.push(['line', 'fg-wall', { x1: v[1], x2: v[1], y1: v[2], y2: 90 }]);
@@ -449,6 +485,29 @@
     return '<figure class="mmf">' + s + '<ul class="mm-leg">' + leg + '</ul></figure>';
   }
 
+  // Largest distance, over the whole move, between each held thing and the hand or foot holding it.
+  function gaps(id) {
+    var f = F[id], A = solve(f[0]), B = solve(f[1]), worst = 0;
+    for (var i = 0; i <= 20; i++) {
+      var t = i / 20, j = between(A, B, t);
+      (f[0].props || []).forEach(function (q, n) {
+        var o = f[1].props && f[1].props[n] && f[1].props[n][0] === q[0] ? f[1].props[n] : q;
+        var v = q.map(function (x, m) { return m === 0 ? x : x + (o[m] - x) * t; });
+        carried(q, o, v, A, B, j, t);
+        (GRIP[q[0]] || []).forEach(function (m) {
+          HOLDERS.forEach(function (k) {
+            if (Math.max(dist([q[m], q[m + 1]], A[k]), dist([o[m], o[m + 1]], B[k])) <= 6) worst = Math.max(worst, dist([v[m], v[m + 1]], j[k]));
+          });
+        });
+        // fixed grips: bar, rack, chair edge
+        if (q[0] === 'bar' || q[0] === 'rack') HOLDERS.slice(0, 2).forEach(function (k) { if (dist([q[1], q[2]], A[k]) <= 4 && dist([q[1], q[2]], B[k]) <= 4) worst = Math.max(worst, dist([q[1], q[2]], j[k])); });
+      });
+      // hands and feet planted in both poses must not move
+      HOLDERS.forEach(function (k) { if (same(A[k], B[k])) worst = Math.max(worst, dist(j[k], A[k])); });
+    }
+    return worst;
+  }
+
   var api = {
     has: function (id) { return !!F[id]; },
     // animation on the left, target muscles on the right
@@ -459,6 +518,8 @@
       return '<div class="gx"><figure class="anim">' + left + '<figcaption>' + lab[0] + ' ⇄ ' + lab[1] + '</figcaption></figure>' + muscleMap(id) + '</div>';
     },
     muscles: function (id) { return M[id] || null; },
+    at: function (id, t) { var f = F[id]; return f ? still(f[0], f[1], t, tones(id)) : ''; },
+    gaps: function (id) { return gaps(id); },
     ids: function () { return Object.keys(F); }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

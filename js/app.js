@@ -3,7 +3,7 @@
   'use strict';
   var P = window.PsyPlan, S = window.PsyStore, G = window.PsyFigs;
   var main = document.getElementById('main');
-  var VERSION = '26 Dec 2026, build 8';
+  var VERSION = '26 Dec 2026, build 9';
   var hasSW = 'serviceWorker' in navigator && location.protocol === 'https:' && !window.claude;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var VIEWS = ['today', 'plan', 'guide', 'body', 'review', 'setup'];

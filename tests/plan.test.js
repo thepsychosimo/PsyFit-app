@@ -92,4 +92,6 @@ assert.strictEqual(P.review({}, C, '2026-12-23').now.planned, 6);
 const Fg = require('../js/figs.js');
 P.C28_DAYS.concat(['blueprint']).forEach(k => P.SESSIONS[k].list.forEach(e => assert.ok(Fg.has(e.id), 'figure for ' + e.id)));
 Object.keys(P.SESSIONS).forEach(k => P.SESSIONS[k].list.forEach(e => { assert.ok(Fg.has(e.id), 'figure for ' + e.id); assert.ok(Fg.muscles(e.id), 'muscles for ' + e.id); assert.ok(Fg.card(e.id).indexOf('NaN') < 0, 'clean svg for ' + e.id); }));
+// held weights, bars and planted hands or feet stay in contact through the whole animation
+Fg.ids().forEach(id => assert.ok(Fg.gaps(id) <= 6.5, 'contact kept for ' + id + ' (gap ' + Fg.gaps(id).toFixed(1) + ')'));
 console.log('all plan tests passed');
